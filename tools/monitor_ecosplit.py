@@ -3,9 +3,14 @@
 Usa o mapa do protocolo em docs/carrier-ecosplit/protocolo.md. A porta é aberta com o RTS e o DTR
 desligados, como no captura_rs485.py, e o script nunca escreve nela.
 
-Uso:
-    python monitor_ecosplit.py COM6
-    python monitor_ecosplit.py COM6 --csv leituras.csv   # também grava uma linha por ciclo
+Uso no Windows e no Ubuntu:
+    python monitor_ecosplit.py                       # acha sozinho o adaptador CH340
+    python monitor_ecosplit.py COM6                  # Windows
+    python monitor_ecosplit.py /dev/ttyUSB0          # Ubuntu
+    python monitor_ecosplit.py --csv leituras.csv    # também grava uma linha por ciclo
+
+No Ubuntu, o usuário precisa estar no grupo dialout, e o brltty não pode estar instalado, porque ele toma o
+CH340 para si. Veja docs/carrier-ecosplit/captura.md.
 
 Ctrl+C encerra.
 """
@@ -17,7 +22,12 @@ import os
 import sys
 import time
 
+from serial import SerialException
+from serial.tools import list_ports
+
 from captura_rs485 import open_port
+
+CH340_IDS = {(0x1A86, 0x7523), (0x1A86, 0x5523)}
 
 HEADER = b"\x9A\x56"
 MODES = {1: "frio", 2: "aquecer", 3: "ventilar"}
@@ -212,16 +222,47 @@ def render(port, values, raw, baseline, counts, parser, last_rx):
     sys.stdout.flush()
 
 
+def find_port():
+    """Return the only CH340 adapter plugged in, or exit listing what was found."""
+    ports = list(list_ports.comports())
+    ch340 = [p.device for p in ports if (p.vid, p.pid) in CH340_IDS]
+    if len(ch340) == 1:
+        return ch340[0]
+    if ch340:
+        sys.exit("Há mais de um CH340 conectado. Escolha a porta: " + ", ".join(ch340))
+    found = ", ".join(f"{p.device} ({p.description})" for p in ports) or "nenhuma"
+    hint = ""
+    if os.name != "nt":
+        hint = ("\nNo Ubuntu, se o adaptador some logo depois de conectado, o brltty tomou o CH340 para si "
+                "(veja `sudo dmesg | tail`). Remova com: sudo apt remove brltty")
+    sys.exit(f"Nenhum adaptador CH340 encontrado. Portas seriais: {found}.{hint}")
+
+
+def open_or_exit(port):
+    try:
+        return open_port(port, 9600)
+    except SerialException as error:
+        hint = ""
+        if os.name != "nt" and getattr(error, "errno", None) == 13:
+            hint = ("\nSem permissão na porta. Entre no grupo dialout e faça logout e login de novo:\n"
+                    "    sudo usermod -aG dialout $USER")
+        elif os.name != "nt" and getattr(error, "errno", None) == 2:
+            hint = "\nA porta não existe. Liste as portas com: ls /dev/ttyUSB* /dev/ttyACM*"
+        sys.exit(f"Não consegui abrir {port}: {error}{hint}")
+
+
 def main(argv=None):
     parser_args = argparse.ArgumentParser(description="Mostra ao vivo os valores do Carrier Ecosplit.")
-    parser_args.add_argument("porta", help="porta serial, como COM6 ou /dev/ttyUSB0")
+    parser_args.add_argument("porta", nargs="?",
+                             help="porta serial, como COM6 ou /dev/ttyUSB0; sem ela, procura o CH340")
     parser_args.add_argument("--csv", help="grava uma linha por ciclo neste arquivo CSV")
     args = parser_args.parse_args(argv)
 
     if os.name == "nt":
         os.system("")  # turns on ANSI escape codes in the Windows console
 
-    ser = open_port(args.porta, 9600)
+    args.porta = args.porta or find_port()
+    ser = open_or_exit(args.porta)
     parser = FrameParser()
     values, raw, baseline, counts = {}, {}, {}, {}
     last_rx = None

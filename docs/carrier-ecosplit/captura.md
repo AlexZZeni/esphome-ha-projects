@@ -156,3 +156,25 @@ py tools\monitor_ecosplit.py COM6 --csv leituras.csv
   ajuda a achar o que ainda falta, como o código de erro.
 - Descarta quadros com o XOR ou a soma errados.
 - Com `--csv`, grava uma linha por ciclo, separada por ponto e vírgula e com vírgula decimal, para abrir no Excel.
+- Sem a porta, procura sozinho o adaptador CH340 e avisa se não achar nenhum ou se achar mais de um.
+
+#### No Ubuntu
+
+O mesmo script funciona no Ubuntu. Prepare a máquina uma vez:
+
+```bash
+sudo apt install python3-serial
+sudo apt remove brltty            # ele toma o CH340 e a porta some logo depois de conectada
+sudo usermod -aG dialout $USER    # permissão nas portas seriais; faça logout e login depois
+```
+
+Conecte o adaptador e confira que ele apareceu, em geral como `/dev/ttyUSB0`:
+
+```bash
+ls /dev/ttyUSB*
+python3 tools/monitor_ecosplit.py
+python3 tools/monitor_ecosplit.py /dev/ttyUSB0 --csv leituras.csv
+```
+
+No Linux, o kernel liga o RTS e o DTR ao abrir a porta, e o script desliga os dois alguns milissegundos depois. No
+máximo, isso corrompe um quadro, que o monitor descarta pelo XOR e pela soma, e o aparelho repete no ciclo seguinte.
