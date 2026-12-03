@@ -158,6 +158,20 @@ py tools\monitor_ecosplit.py COM6 --csv leituras.csv
 - Com `--csv`, grava uma linha por ciclo, separada por ponto e vírgula e com vírgula decimal, para abrir no Excel.
 - Sem a porta, procura sozinho o adaptador CH340 e avisa se não achar nenhum ou se achar mais de um.
 
+Para acompanhar dois aparelhos ao mesmo tempo, use o
+[`tools/monitor_ecosplit_duplo.py`](../../tools/monitor_ecosplit_duplo.py), com um adaptador em cada aparelho. Ele
+mostra os dois lado a lado:
+
+```powershell
+py tools\monitor_ecosplit_duplo.py
+py tools\monitor_ecosplit_duplo.py COM6 COM7 --nomes sala quarto --csv leituras.csv
+```
+
+- Sem as portas, procura os dois CH340. O primeiro aparelho fica com a porta de menor nome. Se eles aparecerem
+  trocados, passe as portas na ordem certa.
+- Os nomes padrão são `evap-1` e `evap-2`. Use `--nomes` para trocar.
+- Com `--csv`, grava uma linha por ciclo de cada aparelho, com o nome dele na coluna `aparelho`.
+
 #### No Ubuntu
 
 O mesmo script funciona no Ubuntu. Prepare a máquina uma vez:
@@ -174,6 +188,7 @@ Conecte o adaptador e confira que ele apareceu, em geral como `/dev/ttyUSB0`:
 ls /dev/ttyUSB*
 python3 tools/monitor_ecosplit.py
 python3 tools/monitor_ecosplit.py /dev/ttyUSB0 --csv leituras.csv
+python3 tools/monitor_ecosplit_duplo.py /dev/ttyUSB0 /dev/ttyUSB1
 ```
 
 No Linux, o kernel liga o RTS e o DTR ao abrir a porta, e o script desliga os dois alguns milissegundos depois. No

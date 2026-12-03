@@ -182,10 +182,7 @@ def highlight(frame, baseline):
 
 
 def render(port, values, raw, baseline, counts, parser, last_rx):
-    now = time.monotonic()
-    age = now - last_rx if last_rx else None
-    status = "sem dados ainda" if age is None else (f"último quadro há {age:.1f} s" if age < 3 else
-                                                    f"\x1b[31mSEM DADOS há {age:.0f} s\x1b[0m")
+    status = status_text(last_rx)
     lines = [
         f"Carrier Ecosplit em {port}, 9600 8N1, só escutando    {datetime.datetime.now():%H:%M:%S}",
         f"{sum(counts.values())} quadros válidos, {parser.invalid} descartados, {status}",
@@ -222,20 +219,27 @@ def render(port, values, raw, baseline, counts, parser, last_rx):
     sys.stdout.flush()
 
 
-def find_port():
-    """Return the only CH340 adapter plugged in, or exit listing what was found."""
+def find_ch340(count):
+    """Return the `count` CH340 adapters plugged in, or exit listing what was found."""
     ports = list(list_ports.comports())
-    ch340 = [p.device for p in ports if (p.vid, p.pid) in CH340_IDS]
-    if len(ch340) == 1:
-        return ch340[0]
-    if ch340:
-        sys.exit("Há mais de um CH340 conectado. Escolha a porta: " + ", ".join(ch340))
+    ch340 = sorted(p.device for p in ports if (p.vid, p.pid) in CH340_IDS)
+    if len(ch340) == count:
+        return ch340
+    if len(ch340) > count:
+        sys.exit(f"Há {len(ch340)} adaptadores CH340 conectados. Escolha as portas: " + ", ".join(ch340))
     found = ", ".join(f"{p.device} ({p.description})" for p in ports) or "nenhuma"
     hint = ""
     if os.name != "nt":
         hint = ("\nNo Ubuntu, se o adaptador some logo depois de conectado, o brltty tomou o CH340 para si "
                 "(veja `sudo dmesg | tail`). Remova com: sudo apt remove brltty")
-    sys.exit(f"Nenhum adaptador CH340 encontrado. Portas seriais: {found}.{hint}")
+    sys.exit(f"Esperava {count} adaptador(es) CH340 e achei {len(ch340)}. Portas seriais: {found}.{hint}")
+
+
+def status_text(last_rx):
+    age = time.monotonic() - last_rx if last_rx else None
+    if age is None:
+        return "sem dados ainda"
+    return f"último quadro há {age:.1f} s" if age < 3 else f"\x1b[31mSEM DADOS há {age:.0f} s\x1b[0m"
 
 
 def open_or_exit(port):
@@ -261,7 +265,7 @@ def main(argv=None):
     if os.name == "nt":
         os.system("")  # turns on ANSI escape codes in the Windows console
 
-    args.porta = args.porta or find_port()
+    args.porta = args.porta or find_ch340(1)[0]
     ser = open_or_exit(args.porta)
     parser = FrameParser()
     values, raw, baseline, counts = {}, {}, {}, {}
