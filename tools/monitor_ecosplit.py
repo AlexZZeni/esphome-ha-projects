@@ -56,7 +56,13 @@ FIELDS = [
     ("byte23", "Byte 23 (inverter?)", "", False, 23),
     ("byte26", "Byte 26 (contador?)", "", False, 26),
     ("estado", "Estado", "", False, 17),
+    # Last, so CSV files from older runs keep their columns. See TYPE_BIT.
+    ("tipo", "Tipo, F ou V (Capa Type)", "", False, 5),
 ]
+
+# Byte 5 was 30 on the unit whose controller shows Capa Type F10 and 20 on the one that shows V10. Only those two
+# values have been seen, so this bit is a guess until more units or DIP switch photos confirm it.
+TYPE_BIT = 0x10
 
 # Bits of byte 17 seen so far, in the order they turned on before the compressor started:
 # 08 when the unit turns on, 04 just before the byte 21 ramp, then 01, then 02 with current 2.
@@ -139,6 +145,7 @@ def decode_unit(f):
         "byte22": f[22],
         "byte23": f[23],
         "byte26": f[26],
+        "tipo": "F" if f[5] & TYPE_BIT else "V",
     }
 
 

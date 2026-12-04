@@ -64,7 +64,12 @@ def cell(unit, key, unit_label, confirmed, index):
     if confirmed:
         return format_value(unit.values[key], unit_label) if key in unit.values else "—"
     frame = unit.raw.get("evaporadora")
-    return f"{frame[index]:>3} ({frame[index]:02X})" if frame else "—"
+    if not frame:
+        return "—"
+    raw = f"{frame[index]:>3} ({frame[index]:02X})"
+    value = unit.values.get(key)
+    # Fields decoded to something other than the raw number, like the type, show both.
+    return raw if value is None or value == frame[index] else f"{value} {raw}"
 
 
 def render(units):
