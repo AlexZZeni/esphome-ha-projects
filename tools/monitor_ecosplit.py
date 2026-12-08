@@ -58,6 +58,7 @@ FIELDS = [
     ("estado", "Estado", "", False, 17),
     # Last, so CSV files from older runs keep their columns. See TYPE_BIT.
     ("tipo", "Tipo, F ou V (Capa Type)", "", False, 5),
+    ("erro", "Código de erro", "", True, None),
 ]
 
 # Byte 5 was 30 on the unit whose controller shows Capa Type F10 and 20 on the one that shows V10. Only those two
@@ -146,6 +147,8 @@ def decode_unit(f):
         "byte23": f[23],
         "byte26": f[26],
         "tipo": "F" if f[5] & TYPE_BIT else "V",
+        # Current error in binary, as on the controller's Sys Error: 24 = E-24. Seen with E-24 on 2026-12-08.
+        "erro": f"E-{f[6]:02d}" if f[6] else "nenhum",
     }
 
 
