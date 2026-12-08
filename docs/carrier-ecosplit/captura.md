@@ -15,7 +15,7 @@ Medições com o multímetro em tensão contínua, com o aparelho ligado e desli
 Conclusão: Y/A e G/B são as linhas A e B de um barramento **RS-485 de 5 V**, e não sinais de termostato.
 
 - Se o controlador fosse um termostato, o Y iria a 12 V, a tensão do comando, quando o compressor fosse chamado.
-  Aqui a tensão não muda e nunca chega perto de 12 V. Quem aciona as contatoras é a placa da evaporadora.
+  Aqui a tensão não muda e nunca chega perto de 12 V. Quem aciona as contatoras é a placa da condensadora líder.
 - Um termostato precisaria de um fio a mais para o aquecimento, o W. O cabo só tem dois sinais e ainda assim
   controla as resistências.
 - O controlador mostra temperaturas e o código de erro da unidade externa. Esses dados chegam a ele pelo cabo, então
@@ -23,9 +23,13 @@ Conclusão: Y/A e G/B são as linhas A e B de um barramento **RS-485 de 5 V**, e
 - Em repouso, o RS-485 mantém a linha A perto da alimentação e a linha B perto do GND, o que bate com 4,4 V e
   0,32 V. O multímetro mostra a média, então a comunicação não aparece quando os dados são poucos.
 
-Como o barramento é digital, a placa da evaporadora continua decidindo quando ligar a resistência e mantém as
+Como o barramento é digital, a placa da condensadora líder continua decidindo quando ligar a resistência e mantém as
 proteções do aparelho, como não ligar a resistência com o ventilador parado. O ESP32 só envia os mesmos pedidos que
 o controlador.
+
+O [manual da instalação][iom] confirma: "A comunicação do sistema é realizada serialmente no padrão RS-485, com
+protocolo fechado". O [manual do controlador ECOCKFR6A][ecock] pede cabo blindado de 4 × 0,5 mm², com até 120 m, e a
+malha aterrada na condensadora.
 
 O protocolo não está documentado e está sendo descoberto por captura, como foi feito com o controle
 [Mirage](../ar-condicionado/modelos.md#protocolo-mirage-kkg9ac1). A primeira captura confirmou RS-485 a 9600 baud, 8N1. O mapa dos
@@ -153,7 +157,7 @@ py tools\monitor_ecosplit.py COM6 --csv leituras.csv
 - Mostra os valores já confirmados no mapa, como ligado, modo, temperaturas, correntes e os dados do inverter.
   Os bytes que ainda são hipótese aparecem à parte, com o valor bruto ao lado.
 - Mostra os quadros brutos do controlador e da evaporadora, com os bytes que mudaram desde o início em amarelo. Isso
-  ajuda a achar o que ainda falta, como o código de erro.
+  ajuda a achar o que ainda falta.
 - Descarta quadros com o XOR ou a soma errados.
 - Com `--csv`, grava uma linha por ciclo, separada por ponto e vírgula e com vírgula decimal, para abrir no Excel.
 - Sem a porta, procura sozinho o adaptador CH340 e avisa se não achar nenhum ou se achar mais de um.
@@ -193,3 +197,71 @@ python3 tools/monitor_ecosplit_duplo.py /dev/ttyUSB0 /dev/ttyUSB1
 
 No Linux, o kernel liga o RTS e o DTR ao abrir a porta, e o script desliga os dois alguns milissegundos depois. No
 máximo, isso corrompe um quadro, que o monitor descarta pelo XOR e pela soma, e o aparelho repete no ciclo seguinte.
+
+## Teste de controle pelo F1
+
+A placa da condensadora líder chama o endereço `F1` a cada ciclo, logo depois do controlador da parede, e ninguém
+responde (veja o [protocolo](protocolo.md#endereços-e-ciclo)). O
+[`tools/teste_f1_ecosplit.py`](../../tools/teste_f1_ecosplit.py) responde a essa chamada como se fosse um segundo
+controlador, para descobrir se a placa aceita comandos sem tirar o controlador da parede.
+
+Ao contrário dos outros scripts, **este transmite**. Os cuidados:
+
+- Ele só responde à chamada do `F1`, 35 ms depois, como o controlador faz com a dele. Nunca fala por conta própria.
+- A resposta é uma cópia do último quadro do controlador da parede, com a origem trocada para `F1`. Sem opções, ela
+  pede exatamente o mesmo que o controlador.
+- Por padrão, responde a uma chamada só (`--ciclos 1`) e depois escuta mais 20 segundos.
+- Antes de começar, mostra o estado do aparelho e o quadro que vai enviar, e espera o Enter.
+- Escuta 3 chamadas do `F1` antes da primeira resposta. Se outro aparelho responder como `F1`, ele para sem
+  transmitir.
+- Só responde se o controlador da parede respondeu no mesmo ciclo. Se o controlador parar de responder, ele para.
+- O RTS fica ligado só durante cada resposta. Ctrl+C para na hora.
+
+As proteções continuam na placa da condensadora líder, como o tempo de espera do compressor. O script só pede o que o
+controlador da parede também pode pedir.
+
+A porta é obrigatória, para não transmitir no aparelho errado:
+
+```bash
+python3 tools/teste_f1_ecosplit.py /dev/ttyUSB0                  # espelha o controlador, 1 ciclo
+python3 tools/teste_f1_ecosplit.py /dev/ttyUSB0 --ciclos 30      # espelha por cerca de 20 s
+python3 tools/teste_f1_ecosplit.py /dev/ttyUSB0 --desejada 24    # pede 24 °C, 1 ciclo
+python3 tools/teste_f1_ecosplit.py /dev/ttyUSB0 --ligar --modo ventilar
+```
+
+A tela mostra cada tipo de quadro na primeira vez, cada resposta enviada e cada mudança nos quadros. Um tipo de
+quadro nunca visto aparece marcado com "TIPO NOVO". As mudanças que são só leituras oscilando, como temperaturas e
+tensão, ficam só no log `teste-f1-DATA-HORA.txt`.
+
+Ordem sugerida, com o aparelho **desligado** nos três primeiros passos:
+
+1. Espelhar por 1 ciclo. Veja se o controlador da parede mostra algum aviso e se aparece um tipo de quadro novo.
+2. Espelhar por 30 ciclos. Veja se a placa passa a tratar o `F1` de outro jeito.
+3. Pedir uma temperatura desejada 1 °C diferente, por 1 ciclo. Veja se o display do controlador muda e se o quadro
+   do `C1` passa a pedir o mesmo valor.
+4. Só depois, com o aparelho em ventilar, testar `--ligar`.
+
+### Resultado do teste
+
+Os 4 passos foram feitos no segundo aparelho, desligado e em ventilar, com o adaptador do PC:
+
+| Passo | Comando | Resultado |
+|---|---|---|
+| 1 | Espelhar por 1 ciclo | Nada mudou. Nenhum aviso no controlador e nenhum quadro novo |
+| 2 | Espelhar por 30 ciclos | Nada mudou. A placa continuou chamando o `F1` do mesmo jeito |
+| 3 | `--desejada 25`, 1 ciclo | O controlador continuou pedindo 24 °C, e a placa não reagiu |
+| 4 | `--ligar --modo ventilar`, 5 ciclos | O bit do ventilador (byte 17) não ligou, e o aparelho continuou desligado |
+
+Os 4 testes terminaram normalmente: o controlador da parede continuou respondendo em todos os ciclos, e nenhum outro
+aparelho respondeu como `F1`. A conclusão é que a placa ignora o quadro no formato do controlador vindo do `F1`.
+
+Uma ressalva: o adaptador não recebe o próprio quadro enquanto transmite, então o PC não confirmou o que saiu no fio.
+Para tirar a dúvida, ligue o adaptador do outro aparelho no mesmo cabo, só escutando com o monitor, e repita o
+passo 1.
+
+O [manual da instalação][iom] dá a pista: o barramento só vira Modbus RTU com o kit de automação K35402026, e o `F1`
+deve ser esse kit. Se for, ele usa outro formato, que não dá para adivinhar sem capturar um kit funcionando. As opções
+para o controle estão no [plano](README.md#plano).
+
+[iom]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/256.01.112_IOM-Ecosplit-Inverter-40MX_STD-C-08-21-view.pdf
+[ecock]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/57bad-MI_Contr-Remoto-ECOCKFR6A-B-01-15-256.01.093-_view.pdf
