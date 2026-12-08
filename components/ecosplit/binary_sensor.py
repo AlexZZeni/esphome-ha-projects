@@ -4,6 +4,7 @@ import esphome.config_validation as cv
 from esphome.const import (
     DEVICE_CLASS_CONNECTIVITY,
     DEVICE_CLASS_POWER,
+    DEVICE_CLASS_PROBLEM,
     DEVICE_CLASS_RUNNING,
     ENTITY_CATEGORY_DIAGNOSTIC,
 )
@@ -16,6 +17,8 @@ CONF_ONLINE = "online"
 BINARY_SENSORS = {
     "power": (SOURCE_CONTROLLER, 5, 0x80, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_POWER)),
     "evaporator_fan": (SOURCE_UNIT, 17, 0x08, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_RUNNING)),
+    # Byte 6 é o código do erro atual, 0 sem erro.
+    "error": (SOURCE_UNIT, 6, 0xFF, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_PROBLEM)),
 }
 # Bits do byte 17 ainda não identificados.
 for mask in (0x01, 0x02, 0x04):

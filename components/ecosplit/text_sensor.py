@@ -5,7 +5,14 @@ from esphome.const import CONF_MODE
 
 from . import CONF_ECOSPLIT_ID, ECOSPLIT_CHILD_SCHEMA
 
-CONFIG_SCHEMA = ECOSPLIT_CHILD_SCHEMA.extend({cv.Optional(CONF_MODE): text_sensor.text_sensor_schema()})
+CONF_ERROR = "error"
+
+CONFIG_SCHEMA = ECOSPLIT_CHILD_SCHEMA.extend(
+    {
+        cv.Optional(CONF_MODE): text_sensor.text_sensor_schema(),
+        cv.Optional(CONF_ERROR): text_sensor.text_sensor_schema(icon="mdi:alert-circle-outline"),
+    }
+)
 
 
 async def to_code(config):
@@ -13,3 +20,6 @@ async def to_code(config):
     if CONF_MODE in config:
         sens = await text_sensor.new_text_sensor(config[CONF_MODE])
         cg.add(hub.set_mode_text_sensor(sens))
+    if CONF_ERROR in config:
+        sens = await text_sensor.new_text_sensor(config[CONF_ERROR])
+        cg.add(hub.set_error_text_sensor(sens))

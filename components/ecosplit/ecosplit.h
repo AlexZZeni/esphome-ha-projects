@@ -13,7 +13,7 @@ namespace esphome::ecosplit {
 // Quadro de onde vem cada valor.
 enum Source : uint8_t {
   SOURCE_CONTROLLER = 0,  // C1 -> FE, 13 bytes: pedidos do controlador da parede
-  SOURCE_UNIT = 1,        // 01 -> FE, 31 bytes: leituras da placa da evaporadora
+  SOURCE_UNIT = 1,        // 01 -> FE, 31 bytes: leituras da placa da condensadora líder
 };
 
 // Conversão do byte (ou dos bytes) para o valor publicado. Mapa em docs/carrier-ecosplit/protocolo.md.
@@ -26,7 +26,7 @@ enum Decode : uint8_t {
   DECODE_LOW_7 = 5,        // bits 0 a 6
 };
 
-// Escuta o barramento RS-485 entre o controlador e a placa da evaporadora, sem nunca transmitir.
+// Escuta o barramento RS-485 entre o controlador e a placa da condensadora, sem nunca transmitir.
 class Ecosplit : public Component, public uart::UARTDevice {
  public:
   void loop() override;
@@ -40,6 +40,7 @@ class Ecosplit : public Component, public uart::UARTDevice {
     this->binary_sensors_.push_back({sensor, source, index, mask, -1});
   }
   void set_mode_text_sensor(text_sensor::TextSensor *sensor) { this->mode_sensor_ = sensor; }
+  void set_error_text_sensor(text_sensor::TextSensor *sensor) { this->error_sensor_ = sensor; }
   void set_online_binary_sensor(binary_sensor::BinarySensor *sensor) { this->online_sensor_ = sensor; }
 
  protected:
@@ -67,8 +68,10 @@ class Ecosplit : public Component, public uart::UARTDevice {
   std::vector<SensorBinding> sensors_;
   std::vector<BinarySensorBinding> binary_sensors_;
   text_sensor::TextSensor *mode_sensor_{nullptr};
+  text_sensor::TextSensor *error_sensor_{nullptr};
   binary_sensor::BinarySensor *online_sensor_{nullptr};
   uint8_t last_mode_{0};
+  int16_t last_error_{-1};  // -1 = ainda não publicado
   bool online_{false};
   bool online_published_{false};
   uint32_t last_frame_ms_{0};

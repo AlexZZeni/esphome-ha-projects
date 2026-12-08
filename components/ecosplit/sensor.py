@@ -93,7 +93,7 @@ SENSORS = {
 
 # Bytes ainda não identificados, publicados como estão para acompanhar no histórico.
 UNKNOWN_CONTROLLER_BYTES = [8, 9]
-UNKNOWN_UNIT_BYTES = [5, 6, 13, 16, 17, 21, 22, 23, 24, 25, 26, 27, 28]
+UNKNOWN_UNIT_BYTES = [5, 13, 16, 17, 21, 22, 23, 24, 25, 26, 27, 28]
 for index in UNKNOWN_CONTROLLER_BYTES:
     SENSORS[f"controller_byte_{index}"] = (SOURCE_CONTROLLER, index, DECODE_RAW, _raw())
 for index in UNKNOWN_UNIT_BYTES:

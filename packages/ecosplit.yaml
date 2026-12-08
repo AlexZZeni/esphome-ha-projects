@@ -47,8 +47,6 @@ sensor:
       name: Controlador byte 9
     unit_byte_5:
       name: Evaporadora byte 5
-    unit_byte_6:
-      name: Evaporadora byte 6
     unit_byte_13:
       name: Evaporadora byte 13
     unit_byte_16:
@@ -80,6 +78,8 @@ binary_sensor:
       name: Ligado
     evaporator_fan:
       name: Ventilador da evaporadora
+    error:
+      name: Erro
     unit_state_bit_01:
       name: Evaporadora byte 17 bit 01
     unit_state_bit_02:
@@ -91,3 +91,5 @@ text_sensor:
   - platform: ecosplit
     mode:
       name: Modo
+    error:
+      name: Código de erro

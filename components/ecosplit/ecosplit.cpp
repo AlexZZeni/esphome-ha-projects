@@ -1,6 +1,7 @@
 #include "ecosplit.h"
 
 #include <cmath>
+#include <cstdio>
 
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
@@ -23,6 +24,7 @@ static const uint8_t CONTROLLER_FRAME_SIZE = 13;
 static const uint8_t UNIT_FRAME_SIZE = 31;
 
 static const uint8_t CONTROLLER_MODE_BYTE = 10;
+static const uint8_t UNIT_ERROR_BYTE = 6;  // código do erro atual, em binário: 24 = E-24. 0 sem erro
 static const uint8_t TEMPERATURE_OFFSET = 55;
 
 // Sem quadro válido por este tempo, os valores deixam de valer. O ciclo normal é de 656 ms.
@@ -65,6 +67,112 @@ static const char *mode_name(uint8_t mode) {
       return "Aquecer";
     case 3:
       return "Ventilar";
+    default:
+      return "Desconhecido";
+  }
+}
+
+// Tabela 5.12 do manual de instalação do Ecosplit, para os modelos de 380 e 440 V.
+static const char *error_name(uint8_t code) {
+  switch (code) {
+    case 1:
+      return "Sequência de fase errada";
+    case 2:
+      return "Falta de fase";
+    case 3:
+      return "Sensor da temperatura externa";
+    case 4:
+      return "Sensor do condensador";
+    case 5:
+      return "Sensor de sucção";
+    case 6:
+      return "Sensor de descarga 1";
+    case 7:
+      return "Sensor de descarga 2";
+    case 8:
+      return "Pressão de sucção baixa";
+    case 9:
+      return "Pressão de descarga alta";
+    case 10:
+      return "Pressão de sucção baixa repetida";
+    case 11:
+      return "Pressão de descarga alta repetida";
+    case 12:
+      return "Comunicação";
+    case 13:
+      return "Descarga 1 quente";
+    case 14:
+      return "Descarga 2 quente";
+    case 15:
+      return "Chaves DIP";
+    case 16:
+      return "Parada de emergência";
+    case 17:
+      return "Condensador quente";
+    case 18:
+      return "Conexão do compressor inverter";
+    case 19:
+      return "Conexão do controle";
+    case 20:
+      return "Corrente alta no compressor fixo 1";
+    case 21:
+      return "Corrente alta no compressor fixo 2";
+    case 22:
+      return "Sensor remoto";
+    case 23:
+      return "Comunicação com a placa do ventilador";
+    case 24:
+      return "Temperatura de sucção alta";
+    case 25:
+      return "Temperatura de sucção baixa";
+    case 27:
+      return "Comunicação com a escrava 2";
+    case 28:
+      return "Comunicação com a escrava 3";
+    case 38:
+      return "Corrente alta na placa do compressor";
+    case 40:
+      return "Placa do inverter (corrente)";
+    case 41:
+      return "Placa do inverter (processadores)";
+    case 42:
+      return "Sensor do dissipador do inverter";
+    case 43:
+      return "Falta de fase na placa do inverter";
+    case 44:
+      return "Módulo inverter quente";
+    case 45:
+      return "Módulo inverter";
+    case 46:
+      return "Placa do inverter";
+    case 47:
+      return "Corrente alta no compressor inverter";
+    case 48:
+      return "Tensão do barramento DC";
+    case 49:
+      return "Dissipador do inverter quente";
+    case 50:
+      return "Corrente alta no ventilador";
+    case 51:
+      return "Corrente alta na placa do ventilador";
+    case 52:
+      return "Motor do ventilador travado";
+    case 53:
+      return "Falta de fase no ventilador";
+    case 54:
+      return "Ventilador lento";
+    case 55:
+      return "Sobrecarga na partida do ventilador";
+    case 56:
+      return "Sensor hall do ventilador";
+    case 57:
+      return "Placa do ventilador";
+    case 58:
+      return "Barramento DC da placa do ventilador";
+    case 59:
+      return "Placa do ventilador quente";
+    case 60:
+      return "Processador";
     default:
       return "Desconhecido";
   }
@@ -133,6 +241,17 @@ void Ecosplit::handle_frame_(const uint8_t *frame, uint8_t size) {
     }
   } else if (src == ADDR_UNIT && dst == ADDR_ALL && size == UNIT_FRAME_SIZE) {
     this->publish_source_(SOURCE_UNIT, frame);
+    uint8_t error = frame[UNIT_ERROR_BYTE];
+    if (this->error_sensor_ != nullptr && error != this->last_error_) {
+      this->last_error_ = error;
+      if (error == 0) {
+        this->error_sensor_->publish_state("Sem erro");
+      } else {
+        char text[64];
+        snprintf(text, sizeof(text), "E-%02u: %s", (unsigned) error, error_name(error));
+        this->error_sensor_->publish_state(text);
+      }
+    }
   }
 }
 
@@ -176,6 +295,9 @@ void Ecosplit::set_online_(bool online) {
   this->last_mode_ = 0;
   if (this->mode_sensor_ != nullptr)
     this->mode_sensor_->publish_state("Sem comunicação");
+  this->last_error_ = -1;
+  if (this->error_sensor_ != nullptr)
+    this->error_sensor_->publish_state("Sem comunicação");
 }
 
 void Ecosplit::dump_config() {
