@@ -13,6 +13,7 @@ Durante a captura, digite uma anotação e aperte Enter para marcá-la no log
 
 import argparse
 import datetime
+import os
 import sys
 import threading
 import time
@@ -39,6 +40,8 @@ def open_port(port, baud, parity="N", stopbits=1):
     ser.rts = False
     ser.dtr = False
     ser.timeout = 0.005
+    if os.name == "posix":
+        ser.exclusive = True  # two programs on the same port would each get only part of the bytes
     ser.open()
     ser.rts = False
     ser.dtr = False
