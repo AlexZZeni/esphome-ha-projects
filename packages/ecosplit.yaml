@@ -38,11 +38,17 @@ sensor:
     compressor_2_current:
       name: Corrente 2
     inverter_frequency:
-      name: Frequência do inverter
+      name: Frequência do compressor 1 (inverter)
+    inverter_target_frequency:
+      name: Frequência pedida ao compressor 1 (inverter)
+    capacity_demand:
+      name: Demanda de capacidade
     inverter_current:
-      name: Corrente do inverter
+      name: Corrente do compressor 1 (inverter)
     dc_bus_voltage:
       name: Tensão do barramento DC
+    outdoor_fan_speed:
+      name: Rotação do ventilador externo
     # Bytes ainda não identificados (docs/carrier-ecosplit/protocolo.md). Ficam como diagnóstico para acompanhar no histórico.
     controller_byte_8:
       name: Controlador byte 8
@@ -56,18 +62,10 @@ sensor:
       name: Evaporadora byte 16
     unit_byte_17:
       name: Evaporadora byte 17
-    unit_byte_21:
-      name: Evaporadora byte 21
-    unit_byte_22:
-      name: Evaporadora byte 22
-    unit_byte_23:
-      name: Evaporadora byte 23
     unit_byte_24:
       name: Evaporadora byte 24
     unit_byte_25:
       name: Evaporadora byte 25
-    unit_byte_26:
-      name: Evaporadora byte 26
     unit_byte_27:
       name: Evaporadora byte 27
     unit_byte_28:
@@ -81,14 +79,16 @@ binary_sensor:
       name: Ligado
     evaporator_fan:
       name: Ventilador da evaporadora
+    compressor_2:
+      name: Compressor 2 (fixo)
+    outdoor_fan:
+      name: Ventilador externo
     error:
       name: Erro
     unit_state_bit_01:
       name: Evaporadora byte 17 bit 01
-    unit_state_bit_02:
-      name: Evaporadora byte 17 bit 02
-    unit_state_bit_04:
-      name: Evaporadora byte 17 bit 04
+    unit_state_bit_80:
+      name: Evaporadora byte 17 bit 80
 
 text_sensor:
   - platform: ecosplit

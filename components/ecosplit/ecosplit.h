@@ -24,6 +24,7 @@ enum Decode : uint8_t {
   DECODE_DC_BUS = 3,       // passos de dc_bus_step volts
   DECODE_TENTHS_16 = 4,    // 16 bits, byte mais alto primeiro, em décimos
   DECODE_LOW_7 = 5,        // bits 0 a 6
+  DECODE_TIMES_4 = 6,      // passos de 4
 };
 
 // Escuta o barramento RS-485 entre o controlador e a placa da condensadora, sem nunca transmitir.

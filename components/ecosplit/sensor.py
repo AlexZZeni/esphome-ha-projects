@@ -11,6 +11,8 @@ from esphome.const import (
     UNIT_AMPERE,
     UNIT_CELSIUS,
     UNIT_HERTZ,
+    UNIT_PERCENT,
+    UNIT_REVOLUTIONS_PER_MINUTE,
     UNIT_VOLT,
 )
 
@@ -22,6 +24,7 @@ from . import (
     DECODE_RAW,
     DECODE_TEMPERATURE,
     DECODE_TENTHS_16,
+    DECODE_TIMES_4,
     ECOSPLIT_CHILD_SCHEMA,
     SOURCE_CONTROLLER,
     SOURCE_UNIT,
@@ -46,6 +49,15 @@ def _current():
     )
 
 
+def _frequency():
+    return sensor.sensor_schema(
+        unit_of_measurement=UNIT_HERTZ,
+        accuracy_decimals=0,
+        device_class=DEVICE_CLASS_FREQUENCY,
+        state_class=STATE_CLASS_MEASUREMENT,
+    )
+
+
 def _raw():
     return sensor.sensor_schema(
         accuracy_decimals=0,
@@ -66,14 +78,25 @@ SENSORS = {
     "heatsink_temperature": (SOURCE_UNIT, 12, DECODE_TEMPERATURE, _temperature()),
     "compressor_1_current": (SOURCE_UNIT, 14, DECODE_QUARTER, _current()),
     "compressor_2_current": (SOURCE_UNIT, 15, DECODE_QUARTER, _current()),
-    "inverter_frequency": (
+    "inverter_frequency": (SOURCE_UNIT, 18, DECODE_RAW, _frequency()),
+    "inverter_target_frequency": (SOURCE_UNIT, 23, DECODE_RAW, _frequency()),
+    "capacity_demand": (
         SOURCE_UNIT,
-        18,
+        22,
         DECODE_RAW,
         sensor.sensor_schema(
-            unit_of_measurement=UNIT_HERTZ,
+            unit_of_measurement=UNIT_PERCENT,
             accuracy_decimals=0,
-            device_class=DEVICE_CLASS_FREQUENCY,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+    ),
+    "outdoor_fan_speed": (
+        SOURCE_UNIT,
+        21,
+        DECODE_TIMES_4,
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_REVOLUTIONS_PER_MINUTE,
+            accuracy_decimals=0,
             state_class=STATE_CLASS_MEASUREMENT,
         ),
     ),
@@ -93,7 +116,7 @@ SENSORS = {
 
 # Bytes ainda não identificados, publicados como estão para acompanhar no histórico.
 UNKNOWN_CONTROLLER_BYTES = [8, 9]
-UNKNOWN_UNIT_BYTES = [5, 13, 16, 17, 21, 22, 23, 24, 25, 26, 27, 28]
+UNKNOWN_UNIT_BYTES = [5, 13, 16, 17, 24, 25, 27, 28]
 for index in UNKNOWN_CONTROLLER_BYTES:
     SENSORS[f"controller_byte_{index}"] = (SOURCE_CONTROLLER, index, DECODE_RAW, _raw())
 for index in UNKNOWN_UNIT_BYTES:

@@ -17,11 +17,13 @@ CONF_ONLINE = "online"
 BINARY_SENSORS = {
     "power": (SOURCE_CONTROLLER, 5, 0x80, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_POWER)),
     "evaporator_fan": (SOURCE_UNIT, 17, 0x08, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_RUNNING)),
+    "compressor_2": (SOURCE_UNIT, 17, 0x02, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_RUNNING)),
+    "outdoor_fan": (SOURCE_UNIT, 17, 0x04, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_RUNNING)),
     # Byte 6 é o código do erro atual, 0 sem erro.
     "error": (SOURCE_UNIT, 6, 0xFF, binary_sensor.binary_sensor_schema(device_class=DEVICE_CLASS_PROBLEM)),
 }
-# Bits do byte 17 ainda não identificados.
-for mask in (0x01, 0x02, 0x04):
+# Bits do byte 17 ainda não confirmados. Hipóteses em docs/carrier-ecosplit/protocolo.md.
+for mask in (0x01, 0x80):
     BINARY_SENSORS[f"unit_state_bit_{mask:02x}"] = (
         SOURCE_UNIT,
         17,

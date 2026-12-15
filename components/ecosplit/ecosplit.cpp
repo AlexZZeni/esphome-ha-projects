@@ -54,6 +54,8 @@ static float decode_value(const uint8_t *frame, uint8_t index, uint8_t decode, u
       return ((static_cast<uint16_t>(value) << 8) | frame[index + 1]) / 10.0f;
     case DECODE_LOW_7:
       return value & 0x7F;
+    case DECODE_TIMES_4:
+      return value * 4.0f;
     default:
       return value;
   }
