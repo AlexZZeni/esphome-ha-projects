@@ -71,7 +71,7 @@ Exemplo: `9A 56 C1 FE 0D 19 01 01 00 00 03 E4 BE`, com 25 °C desejados, 25,7 °
 
 ## Quadro da condensadora líder (`01` → `FE`, 31 bytes)
 
-Os dois aparelhos usam o mesmo quadro. O byte 5 é `30` no primeiro e `20` no segundo, talvez o
+Os dois aparelhos usam o mesmo quadro. O byte 5 era `30` no primeiro e `20` no segundo, por causa do
 [tipo](#tipo-da-condensadora). Exemplo do primeiro aparelho com o compressor 2 funcionando em frio:
 `9A 56 01 FE 1F 30 00 4F 54 4E 5B 56 52 13 00 1C 06 0F 00 02 BC 98 5A 00 0C 01 07 00 00 66 A0`.
 
@@ -97,13 +97,13 @@ codificações foram conferidas com os valores da tela no fim de uma captura com
 | 10 | Subiu de `50` para `60` com o compressor funcionando | **Confirmado:** descarga 1, °C + 55 |
 | 11 | Subiu de `50` para `58` com o compressor funcionando | **Confirmado:** descarga 2, °C + 55 |
 | 12 | `51` a `56` (26 a 31 °C) | **Confirmado:** dissipador do inverter, °C + 55. Conferido no mesmo instante com a tela do controlador do outro aparelho |
-| 13 | `13` (19) no primeiro aparelho e `23` (35) no segundo, fixo, ligado ou desligado | Não é a externa nem a frequência. Provavelmente configuração. O primeiro está configurado como fixo, e o segundo como inverter |
+| 13 | `13` (19) no primeiro aparelho e `23` (35) no segundo, fixo, ligado ou desligado | Não é a externa nem a frequência. Provavelmente configuração. No primeiro, passou para `23` quando ele foi configurado como inverter, veja o [tipo](#tipo-da-condensadora) |
 | 14 | `00` | **Confirmado:** corrente 1, em passos de 0,25 A. Sempre `00` nos dois aparelhos. Nas condensadoras inverter, o compressor 1 é o inverter, e a corrente dele vem no byte 19. Este byte deve ser usado só nas condensadoras de velocidade fixa (38EXC), em que os dois compressores são fixos |
 | 15 | `00` desligado. Pulou para `42` na partida e ficou entre `17` e `1C` | **Confirmado:** corrente do compressor 2, em passos de 0,25 A. Conferido com 7,0 A (`1C`) e 6,7 A (`1B`). O `42` = 16,5 A é o pico da partida, típico do compressor fixo |
 | 17 | `00` desligado, `08` ao ligar, `0C` 70 s depois de passar para frio, `0D` e `0F` antes da partida do compressor | Bits de estado. `08` = ventilador da evaporadora. Os outros ainda não se sabe quais são |
-| 18 | `00` desligado. No segundo aparelho, subiu de `1F` para `24` com o inverter funcionando. No primeiro, ficou em `00` o tempo todo | **Confirmado no segundo aparelho:** frequência do compressor inverter, em Hz. A tela mostrava cerca de 35 Hz |
-| 19 | `02` desligado. No segundo aparelho, entre `14` e `16` com o inverter funcionando. No primeiro, ficou em `02` o tempo todo | **Confirmado no segundo aparelho:** corrente do compressor inverter, em passos de 0,25 A. `16` = 5,5 A, como na tela |
-| 20 | No segundo aparelho: `8F` desligado, `84` com o compressor funcionando. No primeiro: `BA` a `C0` o tempo todo, ligado ou desligado | **Confirmado no segundo aparelho:** tensão do barramento DC do inverter, em passos de 4 V. `8F` = 143 × 4 = 572 V e `84` = 132 × 4 = 528 V, contra 572 V e 524 V na tela. No primeiro aparelho, o mesmo cálculo dá ~756 V, mas o multímetro mede ~560 V no banco de capacitores dele. Lá o byte não é a tensão real |
+| 18 | `00` desligado. No segundo aparelho, subiu de `1F` para `24` com o inverter funcionando. No primeiro, ficou em `00` enquanto ele estava configurado como fixo | **Confirmado nos dois aparelhos:** frequência do compressor inverter, em Hz. No segundo, a tela mostrava cerca de 35 Hz |
+| 19 | `02` desligado. No segundo aparelho, entre `14` e `16` com o inverter funcionando. No primeiro, ficou em `02` enquanto ele estava configurado como fixo | **Confirmado nos dois aparelhos:** corrente do compressor inverter, em passos de 0,25 A. `16` = 5,5 A, como na tela |
+| 20 | No segundo aparelho: `8F` desligado, `84` com o compressor funcionando. No primeiro: `BA` a `C0` o tempo todo, ligado ou desligado | **Confirmado no segundo aparelho:** tensão do barramento DC do inverter, em passos de 4 V. `8F` = 143 × 4 = 572 V e `84` = 132 × 4 = 528 V, contra 572 V e 524 V na tela. No primeiro aparelho, o mesmo cálculo dá ~756 V, mas o multímetro mede ~560 V no banco de capacitores dele. Lá os passos parecem ser de 3 V, veja a [diferença](#barramento-dc-os-dois-aparelhos-são-diferentes) |
 | 21 | Subiu de `00` até `9E` em 35 s, depois do bit `04` do byte 17, e ficou entre `96` e `9B`. O mesmo nos dois aparelhos | Não é o inverter. Talvez a velocidade do ventilador da condensadora |
 | 22 | `00`, depois `14` 20 s depois de passar para frio, depois `5A`. O mesmo nos dois aparelhos | Desconhecido |
 | 23 | `00` desligado e `2E` (46) com o inverter funcionando, no segundo aparelho. `00` o tempo todo no primeiro | Algum dado do inverter |
@@ -112,27 +112,37 @@ codificações foram conferidas com os valores da tela no fim de uma captura com
 Exemplo do segundo aparelho com os dois compressores funcionando, o inverter a 36 Hz e 5,5 A:
 `9A 56 01 FE 1F 20 00 4D 52 4B 5A 57 52 23 00 1C 06 0E 24 16 84 99 5A 2E 0C 01 03 00 00 65 C2`.
 
-No primeiro aparelho, os dados do inverter não mudaram durante as capturas, nem com o compressor funcionando: a
-frequência (byte 18) ficou em 0, a corrente (byte 19) em 0,5 A, que é o valor do segundo aparelho desligado, e o
-barramento DC (byte 20) em ~756 V. Só o compressor fixo funcionou. A causa é a placa estar configurada como fixa,
-veja o [tipo da condensadora](#tipo-da-condensadora).
+Até 14/12/2026, os dados do inverter do primeiro aparelho não mudavam, nem com o compressor funcionando: frequência
+(byte 18) em 0 e corrente (byte 19) em 0,5 A. A placa estava configurada como fixa e só usava o compressor fixo, veja
+o [tipo da condensadora](#tipo-da-condensadora). Configurada como inverter, ela voltou a usar o compressor inverter,
+com a frequência e a corrente variando e iguais às do controlador.
 
-Os ~756 V não são a tensão real. Medido com multímetro, o banco de capacitores do compressor inverter do primeiro
-aparelho está em cerca de 560 V, o mesmo do segundo. Isso também bate com a conta: os 380 V da rede, retificados, dão
-cerca de 537 V. O barramento DC do primeiro aparelho está normal, dentro da faixa de 350 a 650 V do
-[manual da instalação][iom].
+### Barramento DC: os dois aparelhos são diferentes
 
-Sobram duas explicações para o byte 20:
+O byte 20 do primeiro aparelho parece vir em **passos de 3 V**, e não de 4 V como no segundo. Com 4 V, ele daria de
+752 a 768 V, acima da faixa normal de 350 a 650 V do [manual da instalação][iom], mas o inverter funciona e o
+multímetro mediu cerca de 560 V no banco de capacitores. Com 3 V, a conta bate:
 
-- **A placa do inverter mede errado**, cerca de 1,35 vez acima (756 ÷ 560). Com a condensadora configurada como
-  inverter, essa leitura passaria da faixa e daria o erro E-48, e o compressor inverter não partiria. Isso explicaria
-  alguém ter passado a condensadora para fixa.
-- **O byte não é uma medição** quando a placa está configurada como fixa. A tensão é medida pela placa do inverter,
-  e a placa principal talvez nem converse com ela. Aí os bytes 18 a 20 seriam restos ou outro dado.
+| Data | Primeiro, × 4 | Primeiro, × 3 | Segundo, × 4 |
+|---|---|---|---|
+| 08/12/2026 | `BC` = 752 V | 564 V | `8E` = 568 V |
+| 15/12/2026 | `BD` a `C0` = 756 a 768 V | 567 a 576 V | `90` = 576 V |
 
-Para separar os dois casos, grave os dois aparelhos ao mesmo tempo com o monitor duplo. Se o byte 20 do primeiro
-subir e descer junto com o do segundo, na mesma proporção, a placa do inverter está medindo a rede com erro. Se não
-acompanhar, o byte não é uma medição.
+A causa ainda não é conhecida. As duas placas do inverter parecem ser do mesmo modelo. Pode ser uma revisão ou um
+programa diferente, com outra escala, ou a medição de tensão da placa do primeiro aparelho, que leria cerca de 1/3
+acima. Nos dois casos, multiplicar por 3 dá o valor medido com o multímetro. Falta comparar com o "Dcbus Volt" da 3ª
+página do controlador do primeiro aparelho.
+
+Nada no quadro diferencia os dois aparelhos, então a escala é informada à mão:
+
+| Onde | Primeiro (`evap-1`) | Segundo (`evap-2`) |
+|---|---|---|
+| Placas | `ecosplit_dc_bus_step: "3"` no `evap-1.yaml` | 4, o padrão do `packages/ecosplit.yaml` |
+| `monitor_ecosplit.py` | `--passo-dc 3` | 4, o padrão |
+| `monitor_ecosplit_duplo.py` | `--passo-dc 3 4`, na ordem das portas | |
+
+Se a placa do inverter do primeiro aparelho for trocada, compare de novo com o multímetro ou com o controlador, porque
+a escala pode mudar.
 
 ### Tipo da condensadora
 
@@ -152,9 +162,13 @@ sozinha de 10 TR fica assim (ON = ligada):
 | SW5 | **OFF** | **ON** |
 | SW6 | OFF (retorno de óleo) | ON em 380 e 440 V (seleção da tensão) |
 
-Só a SW5 separa as duas, e a SW6 muda de função conforme o tipo. O byte 5 é `30` no primeiro aparelho e `20` no
-segundo, uma diferença de um bit só (`10`), então ele deve levar as chaves DIP ou o tipo. O byte 13 difere em dois
-bits (`13` e `23`). Os monitores mostram esse bit como "Tipo, F ou V", nas hipóteses.
+Só a SW5 separa as duas, e a SW6 muda de função conforme o tipo. Nos dois aparelhos daqui, a SW6 fica ligada, ao
+contrário da tabela. O primeiro estava com a SW1, a SW2 e a SW5 ligadas, e a SW6 desligada. Em 14/12/2026, as chaves
+dele foram copiadas do segundo (SW1, SW2 e SW6 ligadas), e o controlador passou a mostrar `V10`. Com a troca, o byte 5
+dele passou de `30` para `20`, e o byte 13 de `13` para `23`, os mesmos valores do segundo. Então os dois levam a
+configuração. Como a SW5 e a SW6 mudaram juntas, não dá para saber qual chave aparece em qual byte. O bit `10` do byte
+5 está **confirmado** como o tipo: ligado na fixa e desligado na inverter. Os monitores o mostram como "Tipo (Capa
+Type)".
 
 Os `+00+00` são as escravas 2 e 3, que não existem aqui: cada aparelho tem uma condensadora só, como as chaves SW1
 e SW2 em ON indicam. A capacidade (o `10`) é a mesma nos dois aparelhos, então não dá para achar o byte dela

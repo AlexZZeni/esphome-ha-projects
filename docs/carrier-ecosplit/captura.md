@@ -169,11 +169,15 @@ mostra os dois lado a lado:
 ```powershell
 py tools\monitor_ecosplit_duplo.py
 py tools\monitor_ecosplit_duplo.py COM6 COM7 --nomes sala quarto --csv leituras.csv
+py tools\monitor_ecosplit_duplo.py COM6 COM7 --passo-dc 3 4
 ```
 
 - Sem as portas, procura os dois CH340. O primeiro aparelho fica com a porta de menor nome. Se eles aparecerem
   trocados, passe as portas na ordem certa.
 - Os nomes padrão são `evap-1` e `evap-2`. Use `--nomes` para trocar.
+- O barramento DC dos dois aparelhos tem [escalas
+  diferentes](protocolo.md#barramento-dc-os-dois-aparelhos-são-diferentes). Passe `--passo-dc 3 4`, na ordem das
+  portas, ou `--passo-dc 3` no monitor de um aparelho só. Sem a opção, o do primeiro aparece em cerca de 760 V.
 - Com `--csv`, grava uma linha por ciclo de cada aparelho, com o nome dele na coluna `aparelho`.
 
 #### No Ubuntu

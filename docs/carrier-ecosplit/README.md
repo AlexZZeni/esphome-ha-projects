@@ -126,7 +126,7 @@ Os dispositivos aparecem como "Evaporadora 1" e "Evaporadora 2".
 |---|---|
 | Ligado, Modo, Temperatura desejada, Temperatura no controlador | Pedidos do controlador da parede |
 | Temperatura externa, do condensador, de sucção, de descarga 1 e 2 | Sensores da unidade externa |
-| Temperatura do dissipador, Frequência do inverter, Corrente do inverter, Tensão do barramento DC | Inverter |
+| Temperatura do dissipador, Frequência do inverter, Corrente do inverter, Tensão do barramento DC | Inverter. O barramento DC do primeiro aparelho usa uma [escala diferente](protocolo.md#barramento-dc-os-dois-aparelhos-são-diferentes) |
 | Corrente 1, Corrente 2 | Correntes dos compressores. A corrente 2 é do compressor fixo |
 | Ventilador da evaporadora | Bit de estado da placa da condensadora, que comanda o ventilador |
 | Erro, Código de erro | Erro atual da condensadora, o mesmo do "Sys Error" do controlador. "Erro" liga quando há algum, e "Código de erro" mostra o código e o nome, como "E-24: Temperatura de sucção alta" |
@@ -147,10 +147,10 @@ não encher o histórico a cada ciclo de 656 ms.
 - **O controlador da parede mostra erro de comunicação depois de ligar o módulo:** solte o módulo. Confira se o DE e
   o RE estão no GND e se o módulo tem o resistor de 120 Ω entre A e B. Os códigos de erro do controlador, como o
   E-19 (conexão do controle) e o E-12 (comunicação), estão no [protocolo](protocolo.md#códigos-de-erro).
-- **Os valores do inverter ficam parados:** no primeiro aparelho, a frequência, a corrente e o barramento DC do
-  inverter não mudaram durante as capturas, nem com o compressor funcionando. O controlador desse aparelho mostra
-  `F10` (fixa) em vez de `V10`, então a placa da condensadora está configurada como fixa e não comanda o inverter. O
-  problema está no aparelho, e não na leitura. Veja as [pendências](#pendências).
+- **Os valores do inverter ficam parados:** foi o que aconteceu no primeiro aparelho até 14/12/2026. A placa da
+  condensadora estava configurada como fixa, com a chave DIP SW5 ligada, e o controlador mostrava `F10` em vez de
+  `V10`. Configurada assim, ela não comanda o inverter. Confira o tipo na 4ª linha da tela principal do controlador
+  ("Capa Type") e as chaves DIP. Veja o [tipo da condensadora](protocolo.md#tipo-da-condensadora).
 - **O sensor I²C não dá leitura:** veja a [solução](../ar-condicionado/README.md#solução-de-problemas) no guia do
   ar-condicionado.
 
@@ -211,22 +211,16 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
 
 ## Pendências
 
-- Verificar o primeiro aparelho com um técnico. O controlador mostra `F10`, então a placa da condensadora está
-  configurada como fixa, e só o compressor fixo funciona. Pelo [manual][iom], o que separa as duas configurações é a
-  chave DIP SW5: OFF na inverter e ON na fixa (veja o [protocolo](protocolo.md#tipo-da-condensadora)). Antes de mudar
-  a chave, é preciso saber por que ela está assim: um técnico pode ter passado a condensadora para fixa de propósito,
-  para o aparelho continuar funcionando com o inverter com defeito. O byte do barramento DC mostra ~756 V, mas o
-  multímetro mede ~560 V no banco de capacitores, igual ao segundo aparelho. Então a tensão está normal, e o byte está
-  errado: ou a placa do inverter mede errado, o que daria o erro E-48 com a condensadora configurada como inverter, ou
-  o valor não tem sentido na configuração de fixa (veja o
-  [protocolo](protocolo.md#quadro-da-condensadora-líder-01--fe-31-bytes)). O histórico de erros (botão ALARME) desse
-  aparelho tem E-02 (falta de fase), E-10 duas vezes (pressão de sucção baixa mais de 3 vezes em 1 hora) e E-22
-  (sensor remoto). Nenhum erro do inverter, mas configurada como fixa a placa nem vigia o inverter. Em 08/12/2026, ele
-  parou com o E-24 (temperatura de sucção alta, não volta sozinho). Pressão de sucção baixa e sucção quente juntas são
-  um sinal típico de falta de gás: o técnico precisa conferir a carga de gás e a pressão de sucção
+- Descobrir por que o barramento DC do primeiro aparelho tem uma [escala
+  diferente](protocolo.md#barramento-dc-os-dois-aparelhos-são-diferentes): passos de 3 V, contra 4 V no segundo, com
+  placas que parecem do mesmo modelo. O `evap-1` já usa 3 V, que bate com os ~560 V do multímetro. Comparar com o
+  "Dcbus Volt" do controlador e com as etiquetas das duas placas. Se aparecer o erro E-48 de vez em quando, a placa
+  deve estar medindo a tensão errado
+- Conferir a carga de gás do primeiro aparelho com um técnico. O histórico de erros (botão ALARME) tem E-02 (falta de
+  fase), E-10 duas vezes (pressão de sucção baixa mais de 3 vezes em 1 hora) e E-22 (sensor remoto), e em 08/12/2026
+  ele parou com o E-24 (temperatura de sucção alta, não volta sozinho). Pressão de sucção baixa e sucção quente juntas
+  são um sinal típico de falta de gás
 - Descobrir os bytes que faltam no [mapa](protocolo.md)
-- Fotos das chaves DIP das placas das duas condensadoras, para confirmar a diferença na SW5 e descobrir se o byte 5
-  leva as chaves
 - Procurar o preço e o manual do kit K35402026 com a Carrier ou uma revenda
 
 [iom]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/256.01.112_IOM-Ecosplit-Inverter-40MX_STD-C-08-21-view.pdf
