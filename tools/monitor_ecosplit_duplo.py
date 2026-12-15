@@ -19,14 +19,13 @@ Ctrl+C encerra.
 """
 
 import argparse
-import csv
 import datetime
 import os
 import sys
 import time
 
-from monitor_ecosplit import (DC_BUS_STEP, FIELDS, FrameParser, csv_value, decode, find_ch340, format_value, highlight,
-                              open_or_exit, status_text)
+from monitor_ecosplit import (DC_BUS_STEP, FIELDS, FrameParser, csv_row, decode, find_ch340, format_value, highlight,
+                              open_csv, open_or_exit, status_text)
 
 COLUMN = 14
 
@@ -68,7 +67,7 @@ def cell(unit, key, unit_label, confirmed, index):
     if confirmed:
         return format_value(unit.values[key], unit_label) if key in unit.values else "—"
     frame = unit.raw.get("evaporadora")
-    return f"{frame[index]:>3} ({frame[index]:02X})" if frame else "—"
+    return f"{format_value(unit.values[key], unit_label)} ({frame[index]:02X})" if frame else "—"
 
 
 def render(units):
@@ -85,7 +84,7 @@ def render(units):
             lines.append(f"  {label:<26}" + "".join(f"{cell(u, key, unit_label, True, index):>{COLUMN}}"
                                                     for u in units))
     lines.append("")
-    lines.append(f"{'Hipóteses (byte bruto)':<28}{header}")
+    lines.append(f"{'Hipóteses (valor e byte)':<28}{header}")
     for key, label, unit_label, confirmed, index in FIELDS:
         if not confirmed and key != "estado":
             lines.append(f"  {label:<26}" + "".join(f"{cell(u, key, unit_label, False, index):>{COLUMN}}"
@@ -117,7 +116,8 @@ def main(argv=None):
     parser_args.add_argument("--csv", help="grava uma linha por ciclo de cada aparelho neste arquivo CSV")
     parser_args.add_argument("--passo-dc", nargs=2, type=int, default=[DC_BUS_STEP, DC_BUS_STEP],
                              metavar=("V1", "V2"),
-                             help="volts por passo do barramento DC de cada aparelho, na ordem das portas (padrão: 4 4)")
+                             help="volts por passo do barramento DC de cada aparelho, na ordem das portas "
+                             "(padrão: 4 4)")
     args = parser_args.parse_args(argv)
 
     ports = args.portas or find_ch340(2)
@@ -136,12 +136,7 @@ def main(argv=None):
             units.append(Unit(name, port, dc_step))
 
         if args.csv:
-            new = not os.path.exists(args.csv)
-            csv_file = open(args.csv, "a", newline="", encoding="utf-8")
-            # Semicolons and decimal commas, so Excel in Portuguese opens it in columns.
-            writer = csv.writer(csv_file, delimiter=";")
-            if new:
-                writer.writerow(["hora", "aparelho"] + [key for key, *_ in FIELDS])
+            csv_file, writer = open_csv(args.csv, ["hora", "aparelho"])
 
         sys.stdout.write("\x1b[2J")
         last_draw = 0.0
@@ -150,7 +145,7 @@ def main(argv=None):
                 for _ in range(u.poll()):
                     if writer:
                         writer.writerow([datetime.datetime.now().isoformat(timespec="seconds"), u.name] +
-                                        [csv_value(u.values.get(key, "")) for key, *_ in FIELDS])
+                                        csv_row(u.values, u.raw))
                         csv_file.flush()
             if time.monotonic() - last_draw > 0.5:
                 render(units)

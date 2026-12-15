@@ -52,30 +52,40 @@ FIELDS = [
     ("corrente2", "Corrente 2", "A", True, None),
     ("dissipador", "Dissipador", "°C", True, None),
     ("barramento_dc", "Barramento DC", "V", True, None),
-    ("frequencia", "Frequência do inverter", "Hz", True, None),
+    ("frequencia", "Compressor 1 (inverter)", "Hz", True, None),
     ("corrente_inverter", "Corrente do inverter", "A", True, None),
+    ("frequencia_pedida", "Frequência pedida", "Hz", True, None),
+    ("demanda", "Demanda de capacidade", "%", True, None),
+    ("compressor2", "Compressor 2 (fixo)", "", True, None),
+    ("retorno_oleo", "Retorno de óleo (provável)", "", True, None),
+    ("ventilador_externo", "Ventilador externo", "RPM", True, None),
     ("byte13", "Byte 13 (configuração?)", "", False, 13),
-    ("byte21", "Byte 21 (vent. externo?)", "", False, 21),
-    ("byte22", "Byte 22", "", False, 22),
-    ("byte23", "Byte 23 (inverter?)", "", False, 23),
-    ("byte26", "Byte 26 (contador?)", "", False, 26),
     ("estado", "Estado", "", False, 17),
-    # Last, so CSV files from older runs keep their columns. See TYPE_BIT.
     ("tipo", "Tipo (Capa Type)", "", True, None),
     ("erro", "Código de erro", "", True, None),
 ]
+
+# The oil return has its own line on the screen only: in the CSV it is already part of "estado".
+CSV_KEYS = [key for key, *_ in FIELDS if key != "retorno_oleo"]
 
 # Set in byte 5 when the board is configured as fixed speed (F), clear as inverter (V). Confirmed on 2026-12-14: with
 # the DIP switches changed, byte 5 went from 30 to 20 and the controller from F10 to V10.
 TYPE_BIT = 0x10
 
-# Bits of byte 17 seen so far, in the order they turned on before the compressor started:
-# 08 when the unit turns on, 04 just before the byte 21 ramp, then 01, then 02 with current 2.
+# Byte 21 is the outdoor fan speed in steps of 4 RPM. Confirmed on 2026-12-15: 32 turns in 10 s (192 RPM) with the
+# byte between 48 and 50.
+FAN_STEP = 4
+
+# Bits of byte 17. 02 follows current 2 and 04 follows the outdoor fan speed. 01 only showed up while evap-1
+# was set as fixed speed. 80 comes with a 5 minute run of compressor 2 at low demand, probably the oil return.
+COMPRESSOR_2_BIT = 0x02
+OIL_RETURN_BIT = 0x80
 STATE_BITS = [
     (0x08, "ventilador"),
-    (0x04, "bit 04"),
-    (0x01, "bit 01"),
-    (0x02, "bit 02"),
+    (0x04, "vent. externo"),
+    (0x01, "compressor 1 fixo?"),
+    (COMPRESSOR_2_BIT, "compressor 2 (fixo)"),
+    (OIL_RETURN_BIT, "retorno de óleo?"),
 ]
 
 
@@ -146,10 +156,12 @@ def decode_unit(f, dc_step=DC_BUS_STEP):
         "frequencia": f[18],
         "corrente_inverter": f[19] * 0.25,
         "byte13": f[13],
-        "byte21": f[21],
-        "byte22": f[22],
-        "byte23": f[23],
-        "byte26": f[26],
+        # Demand x 1.4, from 30 to 80 Hz, gives the requested frequency. The real one (byte 18) follows it.
+        "demanda": f[22],
+        "frequencia_pedida": f[23],
+        "compressor2": "ligado" if f[17] & COMPRESSOR_2_BIT else "desligado",
+        "retorno_oleo": "ligado" if f[17] & OIL_RETURN_BIT else "desligado",
+        "ventilador_externo": f[21] * FAN_STEP,
         "tipo": "F" if f[5] & TYPE_BIT else "V",
         # Current error in binary, as on the controller's Sys Error: 24 = E-24. Seen with E-24 on 2026-12-08.
         "erro": f"E-{f[6]:02d}" if f[6] else "nenhum",
@@ -184,6 +196,27 @@ def format_value(value, unit):
 
 def csv_value(value):
     return f"{value:g}".replace(".", ",") if isinstance(value, float) else value
+
+
+def open_csv(path, columns):
+    """Open a CSV for appending. Refuse one with other columns, which would mix up the values."""
+    header = columns + CSV_KEYS + ["quadro_controlador", "quadro_condensadora"]
+    if os.path.exists(path) and os.path.getsize(path):
+        with open(path, newline="", encoding="utf-8") as old:
+            if next(csv.reader(old, delimiter=";")) != header:
+                sys.exit(f"{path} é de outra versão do monitor, com outras colunas. Use outro nome em --csv.")
+        header = None
+    csv_file = open(path, "a", newline="", encoding="utf-8")
+    # Semicolons and decimal commas, so Excel in Portuguese opens it in columns.
+    writer = csv.writer(csv_file, delimiter=";")
+    if header:
+        writer.writerow(header)
+    return csv_file, writer
+
+
+def csv_row(values, raw):
+    return ([csv_value(values.get(key, "")) for key in CSV_KEYS] +
+            [raw[name].hex(" ").upper() if name in raw else "" for name in ("controlador", "evaporadora")])
 
 
 def highlight(frame, baseline):
@@ -290,12 +323,7 @@ def main(argv=None):
 
     csv_file = writer = None
     if args.csv:
-        new = not os.path.exists(args.csv)
-        csv_file = open(args.csv, "a", newline="", encoding="utf-8")
-        # Semicolons and decimal commas, so Excel in Portuguese opens it in columns.
-        writer = csv.writer(csv_file, delimiter=";")
-        if new:
-            writer.writerow(["hora"] + [key for key, *_ in FIELDS])
+        csv_file, writer = open_csv(args.csv, ["hora"])
 
     sys.stdout.write("\x1b[2J")
     try:
@@ -314,7 +342,7 @@ def main(argv=None):
                 # One CSV row per cycle, when the unit frame closes it.
                 if writer and name == "evaporadora" and "ligado" in values:
                     writer.writerow([datetime.datetime.now().isoformat(timespec="seconds")] +
-                                    [csv_value(values.get(key, "")) for key, *_ in FIELDS])
+                                    csv_row(values, raw))
                     csv_file.flush()
             if time.monotonic() - last_draw > 0.5:
                 render(args.porta, values, raw, baseline, counts, parser, last_rx)
