@@ -12,6 +12,7 @@ Outros documentos deste projeto:
 
 - [protocolo.md](protocolo.md): o mapa dos quadros do barramento
 - [captura.md](captura.md): como o protocolo foi descoberto e como capturar o barramento pelo PC
+- [mqtt.md](mqtt.md): como mandar as leituras para o Home Assistant pelo PC, por MQTT, sem os ESP32
 
 ## Peças
 

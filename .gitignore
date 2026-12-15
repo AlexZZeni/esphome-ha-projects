@@ -7,3 +7,6 @@ __pycache__/
 captura-*.txt
 *.csv
 teste-f1-*.txt
+
+# Senha do MQTT (tools/mqtt_ecosplit.py)
+mqtt_ecosplit.toml
