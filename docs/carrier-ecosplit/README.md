@@ -126,8 +126,11 @@ Os dispositivos aparecem como "Evaporadora 1" e "Evaporadora 2".
 |---|---|
 | Ligado, Modo, Temperatura desejada, Temperatura no controlador | Pedidos do controlador da parede |
 | Temperatura externa, do condensador, de sucção, de descarga 1 e 2 | Sensores da unidade externa |
-| Temperatura do dissipador, Frequência do inverter, Corrente do inverter, Tensão do barramento DC | Inverter. O barramento DC do primeiro aparelho usa uma [escala diferente](protocolo.md#barramento-dc-os-dois-aparelhos-são-diferentes) |
-| Corrente 1, Corrente 2 | Correntes dos compressores. A corrente 2 é do compressor fixo |
+| Temperatura do dissipador, Frequência do compressor 1 (inverter), Frequência pedida ao compressor 1 (inverter), Corrente do compressor 1 (inverter), Tensão do barramento DC | Inverter. O barramento DC do primeiro aparelho usa uma [escala diferente](protocolo.md#barramento-dc-os-dois-aparelhos-são-diferentes) |
+| Demanda de capacidade | Quanto frio ou calor a placa está pedindo, de 0 a 100% da capacidade. Define a frequência do inverter e a entrada do compressor 2. É o que a placa pede, e não o que o aparelho entrega |
+| Compressor 2 (fixo) | Liga quando o compressor fixo está funcionando: como segundo estágio, quando a demanda passa do que o inverter alcança, e por alguns minutos no que parece ser o retorno de óleo. O nome segue a numeração da Carrier |
+| Corrente 1, Corrente 2 | As mesmas "Current1" e "Current2" do controlador. A corrente 2 é do compressor 2 (fixo). A corrente 1 fica sempre em 0 nas condensadoras inverter: a do compressor 1 vem em "Corrente do compressor 1 (inverter)" |
+| Ventilador externo, Rotação do ventilador externo | Ventilador da condensadora, de velocidade variável |
 | Ventilador da evaporadora | Bit de estado da placa da condensadora, que comanda o ventilador |
 | Erro, Código de erro | Erro atual da condensadora, o mesmo do "Sys Error" do controlador. "Erro" liga quando há algum, e "Código de erro" mostra o código e o nome, como "E-24: Temperatura de sucção alta" |
 | Temperatura, Humidade | Sensor SHT31 da placa |
@@ -135,9 +138,9 @@ Os dispositivos aparecem como "Evaporadora 1" e "Evaporadora 2".
 
 Sem comunicação, os valores do barramento ficam como indisponíveis, em vez de mostrar números velhos.
 
-Em **Diagnóstico** ficam os bytes ainda não identificados, como "Evaporadora byte 21", e os bits do byte 17. Eles
-ficam no histórico do Home Assistant para ajudar a descobrir o que são. Cada valor é publicado só quando muda, para
-não encher o histórico a cada ciclo de 656 ms.
+Em **Diagnóstico** ficam os bytes ainda não identificados, como "Evaporadora byte 16", e os bits do byte 17 ainda
+não confirmados. Eles ficam no histórico do Home Assistant para ajudar a descobrir o que são. Cada valor é publicado
+só quando muda, para não encher o histórico a cada ciclo de 656 ms.
 
 ## Solução de problemas
 
@@ -191,7 +194,7 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
 
 1. **Capturar pelo PC.** Feito. O barramento é RS-485 a 9600 baud, 8N1. Veja [captura.md](captura.md).
 2. **Mapear o protocolo.** Quase todo feito: modo, temperaturas, correntes, inverter e código de erro estão
-   confirmados. Ainda faltam a ventilação e alguns bytes. Veja [protocolo.md](protocolo.md).
+   confirmados. Ainda faltam alguns bytes. Veja [protocolo.md](protocolo.md).
 3. **Ler pelo Home Assistant.** As placas `evap-1` e `evap-2` estão prontas e esperam o módulo RS-485 para o teste no
    barramento.
 4. **Controlar.** No RS-485, só um lado pode comandar por vez. A placa da condensadora consulta um endereço `F1` que
@@ -219,8 +222,13 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
 - Conferir a carga de gás do primeiro aparelho com um técnico. O histórico de erros (botão ALARME) tem E-02 (falta de
   fase), E-10 duas vezes (pressão de sucção baixa mais de 3 vezes em 1 hora) e E-22 (sensor remoto), e em 08/12/2026
   ele parou com o E-24 (temperatura de sucção alta, não volta sozinho). Pressão de sucção baixa e sucção quente juntas
-  são um sinal típico de falta de gás
+  são um sinal típico de falta de gás. Em 15/12/2026, já como inverter, ele funcionou 46 minutos sem erro, com a
+  sucção igual à do segundo, então a verificação ficou menos urgente
 - Descobrir os bytes que faltam no [mapa](protocolo.md)
+- Ver por que a descarga 2 do primeiro aparelho fica quente (63 °C) com o compressor 2 parado. No segundo, ela fica em
+  43 °C. Não é calor que sobrou: na partida a frio, só com o inverter, ela subiu junto com a descarga 1. Pode ser a
+  posição do sensor ou gás quente voltando pelo compressor 2, se a válvula de retenção dele não vedar. Para saber, meça
+  a temperatura do tubo de descarga do compressor 2 com ele parado e o inverter funcionando
 - Procurar o preço e o manual do kit K35402026 com a Carrier ou uma revenda
 
 [iom]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/256.01.112_IOM-Ecosplit-Inverter-40MX_STD-C-08-21-view.pdf

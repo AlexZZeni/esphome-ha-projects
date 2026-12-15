@@ -159,7 +159,9 @@ py tools\monitor_ecosplit.py COM6 --csv leituras.csv
 - Mostra os quadros brutos do controlador e da evaporadora, com os bytes que mudaram desde o início em amarelo. Isso
   ajuda a achar o que ainda falta.
 - Descarta quadros com o XOR ou a soma errados.
-- Com `--csv`, grava uma linha por ciclo, separada por ponto e vírgula e com vírgula decimal, para abrir no Excel.
+- Com `--csv`, grava uma linha por ciclo, separada por ponto e vírgula e com vírgula decimal, para abrir no Excel. As
+  duas últimas colunas trazem os quadros brutos, para achar depois o que ainda não tem nome. Se o arquivo já existir
+  com outras colunas, de uma versão antiga, o monitor pede outro nome.
 - Sem a porta, procura sozinho o adaptador CH340 e avisa se não achar nenhum ou se achar mais de um.
 
 Para acompanhar dois aparelhos ao mesmo tempo, use o

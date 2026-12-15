@@ -100,14 +100,14 @@ codificações foram conferidas com os valores da tela no fim de uma captura com
 | 13 | `13` (19) no primeiro aparelho e `23` (35) no segundo, fixo, ligado ou desligado | Não é a externa nem a frequência. Provavelmente configuração. No primeiro, passou para `23` quando ele foi configurado como inverter, veja o [tipo](#tipo-da-condensadora) |
 | 14 | `00` | **Confirmado:** corrente 1, em passos de 0,25 A. Sempre `00` nos dois aparelhos. Nas condensadoras inverter, o compressor 1 é o inverter, e a corrente dele vem no byte 19. Este byte deve ser usado só nas condensadoras de velocidade fixa (38EXC), em que os dois compressores são fixos |
 | 15 | `00` desligado. Pulou para `42` na partida e ficou entre `17` e `1C` | **Confirmado:** corrente do compressor 2, em passos de 0,25 A. Conferido com 7,0 A (`1C`) e 6,7 A (`1B`). O `42` = 16,5 A é o pico da partida, típico do compressor fixo |
-| 17 | `00` desligado, `08` ao ligar, `0C` 70 s depois de passar para frio, `0D` e `0F` antes da partida do compressor | Bits de estado. `08` = ventilador da evaporadora. Os outros ainda não se sabe quais são |
+| 17 | `00` desligado, `08` ao ligar, `0C` com o ventilador externo, `0E` com os dois compressores. Veja os [bits](#bits-do-byte-17) | Bits de estado. **Confirmados:** `08` = ventilador da evaporadora, `04` = ventilador externo e `02` = compressor 2 |
 | 18 | `00` desligado. No segundo aparelho, subiu de `1F` para `24` com o inverter funcionando. No primeiro, ficou em `00` enquanto ele estava configurado como fixo | **Confirmado nos dois aparelhos:** frequência do compressor inverter, em Hz. No segundo, a tela mostrava cerca de 35 Hz |
 | 19 | `02` desligado. No segundo aparelho, entre `14` e `16` com o inverter funcionando. No primeiro, ficou em `02` enquanto ele estava configurado como fixo | **Confirmado nos dois aparelhos:** corrente do compressor inverter, em passos de 0,25 A. `16` = 5,5 A, como na tela |
 | 20 | No segundo aparelho: `8F` desligado, `84` com o compressor funcionando. No primeiro: `BA` a `C0` o tempo todo, ligado ou desligado | **Confirmado no segundo aparelho:** tensão do barramento DC do inverter, em passos de 4 V. `8F` = 143 × 4 = 572 V e `84` = 132 × 4 = 528 V, contra 572 V e 524 V na tela. No primeiro aparelho, o mesmo cálculo dá ~756 V, mas o multímetro mede ~560 V no banco de capacitores dele. Lá os passos parecem ser de 3 V, veja a [diferença](#barramento-dc-os-dois-aparelhos-são-diferentes) |
-| 21 | Subiu de `00` até `9E` em 35 s, depois do bit `04` do byte 17, e ficou entre `96` e `9B`. O mesmo nos dois aparelhos | Não é o inverter. Talvez a velocidade do ventilador da condensadora |
-| 22 | `00`, depois `14` 20 s depois de passar para frio, depois `5A`. O mesmo nos dois aparelhos | Desconhecido |
-| 23 | `00` desligado e `2E` (46) com o inverter funcionando, no segundo aparelho. `00` o tempo todo no primeiro | Algum dado do inverter |
-| 26 | Muda sozinho de 1 em 1, às vezes subindo e às vezes descendo, de `00` a `09`. Continua mudando com o E-24 ativo, então não tem a ver com o erro | Desconhecido |
+| 21 | `00` desligado. Na partida, sobe até cerca de `99` (153). Em regime, para em `27` a `28` (39 a 40) por longos períodos | **Confirmado:** rotação do ventilador externo, em passos de 4 RPM. Contadas 32 voltas em 10 s (192 RPM) com o byte entre 48 e 50 (192 a 200 RPM). O piso dá 156 a 160 RPM, e o [manual][iom] informa motor DC, de 158 a 870 RPM |
+| 22 | `00` desligado. Sobe e desce devagar com a necessidade de frio, até `64` (100) | **Confirmado:** demanda de capacidade, em %, de onde sai a frequência pedida. Veja a [capacidade](#demanda-e-frequência) |
+| 23 | `00` desligado, de `1E` (30) a `50` (80) com o inverter funcionando | **Confirmado:** frequência pedida ao inverter, em Hz. A real, no byte 18, segue esse valor de 1 em 1 Hz |
+| 26 | De `00` a `09`, subindo e descendo de 1 em 1, e virando entre `09` e `00` | **Confirmado:** décimo de grau da sucção. Veja a [sucção](#décimo-da-sucção) |
 
 Exemplo do segundo aparelho com os dois compressores funcionando, o inverter a 36 Hz e 5,5 A:
 `9A 56 01 FE 1F 20 00 4D 52 4B 5A 57 52 23 00 1C 06 0E 24 16 84 99 5A 2E 0C 01 03 00 00 65 C2`.
@@ -175,8 +175,72 @@ e SW2 em ON indicam. A capacidade (o `10`) é a mesma nos dois aparelhos, então
 comparando os dois. Os candidatos são os bytes que nunca mudam: o nibble baixo do byte 13 (`3` nos dois, e o nibble
 alto, `1` no fixo e `2` no inverter, também pode ser o tipo) e os bytes 16 (`06`), 24 (`0C`) e 25 (`01`).
 
-Os outros bytes não mudaram em nenhuma captura. Ainda falta a ventilação. O
-[`tools/monitor_ecosplit.py`](../../tools/monitor_ecosplit.py) mostra esses valores ao vivo.
+### Demanda e frequência
+
+Em 15/12/2026, duas gravações dos dois aparelhos em frio, uma de 46 minutos (8.518 leituras) e outra de 13 minutos
+(2.310 leituras), mostraram como a placa comanda o inverter:
+
+- Só com o inverter, a demanda (byte 22) × 1,4 dá a frequência pedida (byte 23), com mínimo de 30 e máximo de 80 Hz.
+  Com o inverter funcionando e fora da rotina do bit `80`, a conta fecha com diferença de até 1 Hz. A placa deve
+  calcular com uma parte decimal da demanda que não aparece no quadro.
+- Com demanda 57, o inverter chega ao teto de 80 Hz. O primeiro aparelho chegou lá com o ambiente 0,3 °C acima da
+  temperatura desejada.
+- Acima disso, entra o compressor 2, que vale cerca de 57 da demanda, o mesmo que o inverter a 80 Hz. O inverter desce
+  e cuida do resto: (demanda − 57) × 1,4. **Confirmado** no primeiro aparelho, com a demanda subindo de 83 para 91 e a
+  frequência pedida de 36 para 47 Hz (1.157 leituras, diferença de até 1 Hz). O quadro de exemplo acima também fecha:
+  (90 − 57) × 1,4 = 46.
+
+A demanda é uma **porcentagem**, de 0 a 100%. Em uma terceira gravação no mesmo dia, a do primeiro aparelho, que subia 1
+ponto a cada 1 ou 2 minutos, parou em 100 e ficou ali por mais de 6 minutos (575 leituras), com o ambiente ainda 0,3 °C
+acima da temperatura desejada. Em 100%, o compressor 2 funciona com o inverter a 60 Hz: (100 − 57) × 1,4 = 60. Com os
+dois compressores, então, o inverter não chega aos 80 Hz.
+
+Às 10:44:30, a demanda caiu de 100 para 90% de uma vez, ficou assim por 39 segundos e voltou para 100%, sem mudança no
+ambiente nem na temperatura desejada. A causa não é conhecida.
+
+Falta gravar o momento em que o compressor 2 entra e sai por demanda. Ele entrou entre as duas gravações: a demanda foi
+até 61 na primeira, sem ele, e já estava em 83 no começo da segunda, com ele.
+
+### Bits do byte 17
+
+| Bit | O que é | Situação |
+|---|---|---|
+| `08` | Ventilador da evaporadora | Confirmado |
+| `02` | Compressor 2 (fixo), o segundo estágio | Confirmado: liga e desliga junto com a corrente 2 |
+| `04` | Ventilador externo | Confirmado: liga junto com a rotação do byte 21 |
+| `01` | Compressor 1 nas condensadoras fixas | Hipótese: só apareceu no primeiro aparelho, configurado como fixo |
+| `80` | Retorno de óleo | Hipótese forte: apareceu três vezes, só no segundo aparelho, com 50 minutos de intervalo |
+
+O bit `80` marca uma rotina que não depende da demanda. Em 15/12/2026, ela apareceu três vezes no segundo aparelho,
+com a demanda entre 26 e 39%:
+
+| Início | Fim | Observação |
+|---|---|---|
+| 9:11:26 | 9:16:58 | 10 minutos depois da partida do inverter |
+| Não gravado | 10:12:50 | |
+| 11:02:51 | Não gravado | 50 minutos depois do fim da anterior |
+
+A placa desce o inverter para 30 Hz, acelera o ventilador externo, liga o compressor 2 e sobe o inverter para 40 Hz.
+Na primeira vez, o compressor 2 ficou ligado por 5 minutos, e depois tudo voltou ao normal. Entre o fim da primeira e
+o fim da segunda passaram 56 minutos, o que também combina com 50 minutos de intervalo mais a duração da rotina.
+
+Deve ser a função de retorno de óleo da chave SW6, ligada nos dois aparelhos. O primeiro não fez essa rotina em
+nenhuma das gravações. Talvez a placa só a faça quando o inverter passa muito tempo em frequência baixa, mas isso
+ainda não foi confirmado.
+
+### Décimo da sucção
+
+O byte 26 é o dígito dos décimos da temperatura de sucção, e o byte 9 traz os graus inteiros. O byte 9 tem uma folga
+para não ficar oscilando: ele sobe quando o décimo passa de 0 para 1 e desce quando passa de 6 para 5. Por isso, não
+dá para só juntar os dois: com o byte 9 em 21 °C e o décimo em 8, a sucção pode ser 20,8 ou 21,8 °C. Com o décimo de 1
+a 5, a leitura é exata.
+
+Por isso, os monitores e as placas mostram a sucção só em graus inteiros, como o controlador. O décimo continua no
+quadro bruto que os monitores gravam no CSV.
+
+Os outros bytes não mudaram em nenhuma captura. Ainda faltam os bytes 16, 24 e 25, sempre em `06`, `0C` e `01`, e os
+bytes 27 e 28, sempre em `00`. O [`tools/monitor_ecosplit.py`](../../tools/monitor_ecosplit.py) mostra esses valores
+ao vivo.
 
 ## O que o controlador mostra
 
