@@ -41,15 +41,15 @@ static bool checksum_ok(const uint8_t *frame, uint8_t size) {
   return frame[size - 2] == xor_value && frame[size - 1] == sum;
 }
 
-static float decode_value(const uint8_t *frame, uint8_t index, uint8_t decode) {
+static float decode_value(const uint8_t *frame, uint8_t index, uint8_t decode, uint8_t dc_bus_step) {
   uint8_t value = frame[index];
   switch (decode) {
     case DECODE_TEMPERATURE:
       return static_cast<float>(value) - TEMPERATURE_OFFSET;
     case DECODE_QUARTER:
       return value * 0.25f;
-    case DECODE_TIMES_4:
-      return value * 4.0f;
+    case DECODE_DC_BUS:
+      return static_cast<float>(value) * dc_bus_step;
     case DECODE_TENTHS_16:
       return ((static_cast<uint16_t>(value) << 8) | frame[index + 1]) / 10.0f;
     case DECODE_LOW_7:
@@ -260,7 +260,7 @@ void Ecosplit::publish_source_(uint8_t source, const uint8_t *frame) {
   for (auto &binding : this->sensors_) {
     if (binding.source != source)
       continue;
-    float value = decode_value(frame, binding.index, binding.decode);
+    float value = decode_value(frame, binding.index, binding.decode, this->dc_bus_step_);
     if (value != binding.last) {
       binding.last = value;
       binding.sensor->publish_state(value);
@@ -303,10 +303,12 @@ void Ecosplit::set_online_(bool online) {
 void Ecosplit::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "Carrier Ecosplit (só escuta):\n"
+                "  Barramento DC: passos de %u V\n"
                 "  Sensores: %u\n"
                 "  Sensores binários: %u\n"
                 "  Quadros válidos: %u, descartados: %u",
-                (unsigned) this->sensors_.size(), (unsigned) this->binary_sensors_.size(),
+                (unsigned) this->dc_bus_step_, (unsigned) this->sensors_.size(),
+                (unsigned) this->binary_sensors_.size(),
                 (unsigned) this->valid_frames_, (unsigned) this->invalid_frames_);
 }
 

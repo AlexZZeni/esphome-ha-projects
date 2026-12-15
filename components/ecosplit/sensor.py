@@ -16,12 +16,12 @@ from esphome.const import (
 
 from . import (
     CONF_ECOSPLIT_ID,
+    DECODE_DC_BUS,
     DECODE_LOW_7,
     DECODE_QUARTER,
     DECODE_RAW,
     DECODE_TEMPERATURE,
     DECODE_TENTHS_16,
-    DECODE_TIMES_4,
     ECOSPLIT_CHILD_SCHEMA,
     SOURCE_CONTROLLER,
     SOURCE_UNIT,
@@ -81,7 +81,7 @@ SENSORS = {
     "dc_bus_voltage": (
         SOURCE_UNIT,
         20,
-        DECODE_TIMES_4,
+        DECODE_DC_BUS,
         sensor.sensor_schema(
             unit_of_measurement=UNIT_VOLT,
             accuracy_decimals=0,

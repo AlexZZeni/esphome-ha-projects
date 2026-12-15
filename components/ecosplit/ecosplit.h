@@ -21,7 +21,7 @@ enum Decode : uint8_t {
   DECODE_RAW = 0,          // byte como está
   DECODE_TEMPERATURE = 1,  // °C + 55
   DECODE_QUARTER = 2,      // passos de 0,25
-  DECODE_TIMES_4 = 3,      // passos de 4
+  DECODE_DC_BUS = 3,       // passos de dc_bus_step volts
   DECODE_TENTHS_16 = 4,    // 16 bits, byte mais alto primeiro, em décimos
   DECODE_LOW_7 = 5,        // bits 0 a 6
 };
@@ -39,6 +39,7 @@ class Ecosplit : public Component, public uart::UARTDevice {
   void add_binary_sensor(binary_sensor::BinarySensor *sensor, uint8_t source, uint8_t index, uint8_t mask) {
     this->binary_sensors_.push_back({sensor, source, index, mask, -1});
   }
+  void set_dc_bus_step(uint8_t step) { this->dc_bus_step_ = step; }
   void set_mode_text_sensor(text_sensor::TextSensor *sensor) { this->mode_sensor_ = sensor; }
   void set_error_text_sensor(text_sensor::TextSensor *sensor) { this->error_sensor_ = sensor; }
   void set_online_binary_sensor(binary_sensor::BinarySensor *sensor) { this->online_sensor_ = sensor; }
@@ -70,6 +71,7 @@ class Ecosplit : public Component, public uart::UARTDevice {
   text_sensor::TextSensor *mode_sensor_{nullptr};
   text_sensor::TextSensor *error_sensor_{nullptr};
   binary_sensor::BinarySensor *online_sensor_{nullptr};
+  uint8_t dc_bus_step_{4};
   uint8_t last_mode_{0};
   int16_t last_error_{-1};  // -1 = ainda não publicado
   bool online_{false};

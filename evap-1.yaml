@@ -1,3 +1,8 @@
+substitutions:
+  # O barramento DC deste aparelho vem em passos de 3 V, e o do evap-2 em passos de 4 V. Com 4 V, ele mostraria cerca
+  # de 760 V, e o multímetro mede cerca de 560 V (docs/carrier-ecosplit/protocolo.md).
+  ecosplit_dc_bus_step: "3"
+
 esphome:
   name: evap-1
   friendly_name: Evaporadora 1

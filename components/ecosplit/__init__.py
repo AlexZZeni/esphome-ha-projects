@@ -8,6 +8,7 @@ AUTO_LOAD = ["sensor", "binary_sensor", "text_sensor"]
 MULTI_CONF = True
 
 CONF_ECOSPLIT_ID = "ecosplit_id"
+CONF_DC_BUS_STEP = "dc_bus_step"
 
 ecosplit_ns = cg.esphome_ns.namespace("ecosplit")
 Ecosplit = ecosplit_ns.class_("Ecosplit", cg.Component, uart.UARTDevice)
@@ -18,12 +19,18 @@ SOURCE_UNIT = 1
 DECODE_RAW = 0
 DECODE_TEMPERATURE = 1
 DECODE_QUARTER = 2
-DECODE_TIMES_4 = 3
+DECODE_DC_BUS = 3
 DECODE_TENTHS_16 = 4
 DECODE_LOW_7 = 5
 
 CONFIG_SCHEMA = (
-    cv.Schema({cv.GenerateID(): cv.declare_id(Ecosplit)})
+    cv.Schema(
+        {
+            cv.GenerateID(): cv.declare_id(Ecosplit),
+            # Volts por passo do byte 20. Muda de um aparelho para o outro (docs/carrier-ecosplit/protocolo.md).
+            cv.Optional(CONF_DC_BUS_STEP, default=4): cv.int_range(min=1, max=10),
+        }
+    )
     .extend(cv.COMPONENT_SCHEMA)
     .extend(uart.UART_DEVICE_SCHEMA)
 )
@@ -40,3 +47,4 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     await uart.register_uart_device(var, config)
+    cg.add(var.set_dc_bus_step(config[CONF_DC_BUS_STEP]))

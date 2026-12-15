@@ -2,6 +2,8 @@
 # O UART não tem pino de TX, e o DE e o RE do módulo RS-485 ficam ligados no GND: a placa não consegue transmitir.
 substitutions:
   ecosplit_rx_pin: GPIO16
+  # Volts por passo do byte do barramento DC. O evap-1 usa 3 (docs/carrier-ecosplit/protocolo.md).
+  ecosplit_dc_bus_step: "4"
 
 uart:
   id: ecosplit_bus
@@ -11,6 +13,7 @@ uart:
 ecosplit:
   id: ecosplit_hub
   uart_id: ecosplit_bus
+  dc_bus_step: ${ecosplit_dc_bus_step}
 
 sensor:
   - platform: ecosplit
