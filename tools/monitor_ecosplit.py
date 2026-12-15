@@ -8,6 +8,7 @@ Uso no Windows e no Ubuntu:
     python monitor_ecosplit.py COM6                  # Windows
     python monitor_ecosplit.py /dev/ttyUSB0          # Ubuntu
     python monitor_ecosplit.py --csv leituras.csv    # também grava uma linha por ciclo
+    python monitor_ecosplit.py --passo-dc 3          # para o evap-1, que usa outra escala no barramento DC
 
 No Ubuntu, o usuário precisa estar no grupo dialout, e o brltty não pode estar instalado, porque ele toma o
 CH340 para si. Veja docs/carrier-ecosplit/captura.md.
@@ -32,6 +33,9 @@ CH340_IDS = {(0x1A86, 0x7523), (0x1A86, 0x5523)}
 HEADER = b"\x9A\x56"
 MODES = {1: "frio", 2: "aquecer", 3: "ventilar"}
 TEMP_OFFSET = 55
+# Volts per step of byte 20. evap-2 uses 4, matching its display; evap-1 uses 3, matching a multimeter. Nothing in
+# the frame tells them apart, so it comes from --passo-dc.
+DC_BUS_STEP = 4
 
 # (key, label, unit, confirmed, byte of the unit frame shown raw for hypotheses).
 FIELDS = [
@@ -57,12 +61,12 @@ FIELDS = [
     ("byte26", "Byte 26 (contador?)", "", False, 26),
     ("estado", "Estado", "", False, 17),
     # Last, so CSV files from older runs keep their columns. See TYPE_BIT.
-    ("tipo", "Tipo, F ou V (Capa Type)", "", False, 5),
+    ("tipo", "Tipo (Capa Type)", "", True, None),
     ("erro", "Código de erro", "", True, None),
 ]
 
-# Byte 5 was 30 on the unit whose controller shows Capa Type F10 and 20 on the one that shows V10. Only those two
-# values have been seen, so this bit is a guess until more units or DIP switch photos confirm it.
+# Set in byte 5 when the board is configured as fixed speed (F), clear as inverter (V). Confirmed on 2026-12-14: with
+# the DIP switches changed, byte 5 went from 30 to 20 and the controller from F10 to V10.
 TYPE_BIT = 0x10
 
 # Bits of byte 17 seen so far, in the order they turned on before the compressor started:
@@ -127,7 +131,7 @@ def decode_controller(f):
     }
 
 
-def decode_unit(f):
+def decode_unit(f, dc_step=DC_BUS_STEP):
     return {
         "externa": f[7] - TEMP_OFFSET,
         "condensador": f[8] - TEMP_OFFSET,
@@ -138,7 +142,7 @@ def decode_unit(f):
         "corrente1": f[14] * 0.25,
         "corrente2": f[15] * 0.25,
         "estado": describe_state(f[17]),
-        "barramento_dc": f[20] * 4,
+        "barramento_dc": f[20] * dc_step,
         "frequencia": f[18],
         "corrente_inverter": f[19] * 0.25,
         "byte13": f[13],
@@ -160,13 +164,13 @@ def describe_state(byte):
     return f"{byte:02X}: " + (", ".join(names) if names else "nenhum")
 
 
-def decode(frame):
+def decode(frame, dc_step=DC_BUS_STEP):
     """Return (source name, values) for a known frame, or None."""
     src, dst, size = frame[2], frame[3], frame[4]
     if (src, dst, size) == (0xC1, 0xFE, 13):
         return "controlador", decode_controller(frame)
     if (src, dst, size) == (0x01, 0xFE, 31):
-        return "evaporadora", decode_unit(frame)
+        return "evaporadora", decode_unit(frame, dc_step)
     return None
 
 
@@ -270,6 +274,8 @@ def main(argv=None):
     parser_args.add_argument("porta", nargs="?",
                              help="porta serial, como COM6 ou /dev/ttyUSB0; sem ela, procura o CH340")
     parser_args.add_argument("--csv", help="grava uma linha por ciclo neste arquivo CSV")
+    parser_args.add_argument("--passo-dc", type=int, default=DC_BUS_STEP, metavar="V",
+                             help="volts por passo do barramento DC: 3 no evap-1, 4 no evap-2 (padrão 4)")
     args = parser_args.parse_args(argv)
 
     if os.name == "nt":
@@ -297,7 +303,7 @@ def main(argv=None):
             data = ser.read(ser.in_waiting or 1)
             for frame in parser.feed(data):
                 last_rx = time.monotonic()
-                decoded = decode(frame)
+                decoded = decode(frame, args.passo_dc)
                 name = decoded[0] if decoded else f"{frame[2]:02X}->{frame[3]:02X}"
                 counts[name] = counts.get(name, 0) + 1
                 if not decoded:

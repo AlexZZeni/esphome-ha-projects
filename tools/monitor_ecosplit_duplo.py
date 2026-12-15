@@ -9,6 +9,9 @@ Uso no Windows e no Ubuntu:
     python monitor_ecosplit_duplo.py /dev/ttyUSB0 /dev/ttyUSB1 --nomes sala quarto
     python monitor_ecosplit_duplo.py --csv leituras.csv               # uma linha por ciclo de cada aparelho
 
+O barramento DC do evap-1 vem em passos de 3 V, e o do evap-2 em passos de 4 V. Passe os dois na ordem das portas:
+    python monitor_ecosplit_duplo.py /dev/ttyUSB1 /dev/ttyUSB0 --passo-dc 3 4
+
 Sem as portas, o primeiro aparelho é o CH340 com o menor nome de porta. Se os aparelhos aparecerem trocados,
 passe as portas na ordem certa.
 
@@ -22,7 +25,7 @@ import os
 import sys
 import time
 
-from monitor_ecosplit import (FIELDS, FrameParser, csv_value, decode, find_ch340, format_value, highlight,
+from monitor_ecosplit import (DC_BUS_STEP, FIELDS, FrameParser, csv_value, decode, find_ch340, format_value, highlight,
                               open_or_exit, status_text)
 
 COLUMN = 14
@@ -31,9 +34,10 @@ COLUMN = 14
 class Unit:
     """One unit on its own adapter: port, parser and the latest decoded values."""
 
-    def __init__(self, name, port):
+    def __init__(self, name, port, dc_step=DC_BUS_STEP):
         self.name = name
         self.port = port
+        self.dc_step = dc_step
         self.ser = open_or_exit(port)
         self.parser = FrameParser()
         self.values, self.raw, self.baseline, self.counts = {}, {}, {}, {}
@@ -47,7 +51,7 @@ class Unit:
         cycles = 0
         for frame in self.parser.feed(self.ser.read(waiting)):
             self.last_rx = time.monotonic()
-            decoded = decode(frame)
+            decoded = decode(frame, self.dc_step)
             name = decoded[0] if decoded else f"{frame[2]:02X}->{frame[3]:02X}"
             self.counts[name] = self.counts.get(name, 0) + 1
             if not decoded:
@@ -64,12 +68,7 @@ def cell(unit, key, unit_label, confirmed, index):
     if confirmed:
         return format_value(unit.values[key], unit_label) if key in unit.values else "—"
     frame = unit.raw.get("evaporadora")
-    if not frame:
-        return "—"
-    raw = f"{frame[index]:>3} ({frame[index]:02X})"
-    value = unit.values.get(key)
-    # Fields decoded to something other than the raw number, like the type, show both.
-    return raw if value is None or value == frame[index] else f"{value} {raw}"
+    return f"{frame[index]:>3} ({frame[index]:02X})" if frame else "—"
 
 
 def render(units):
@@ -116,6 +115,9 @@ def main(argv=None):
     parser_args.add_argument("--nomes", nargs=2, default=["evap-1", "evap-2"], metavar=("NOME1", "NOME2"),
                              help="nomes dos aparelhos na tela e no CSV (padrão: evap-1 evap-2)")
     parser_args.add_argument("--csv", help="grava uma linha por ciclo de cada aparelho neste arquivo CSV")
+    parser_args.add_argument("--passo-dc", nargs=2, type=int, default=[DC_BUS_STEP, DC_BUS_STEP],
+                             metavar=("V1", "V2"),
+                             help="volts por passo do barramento DC de cada aparelho, na ordem das portas (padrão: 4 4)")
     args = parser_args.parse_args(argv)
 
     ports = args.portas or find_ch340(2)
@@ -130,8 +132,8 @@ def main(argv=None):
     units = []
     csv_file = writer = None
     try:
-        for name, port in zip(args.nomes, ports):
-            units.append(Unit(name, port))
+        for name, port, dc_step in zip(args.nomes, ports, args.passo_dc):
+            units.append(Unit(name, port, dc_step))
 
         if args.csv:
             new = not os.path.exists(args.csv)
