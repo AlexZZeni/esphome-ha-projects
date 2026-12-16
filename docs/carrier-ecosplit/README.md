@@ -1,25 +1,25 @@
 # Ar-condicionado central Carrier Ecosplit pelo barramento do controlador
 
-Lê dois aparelhos centrais Carrier Ecosplit pelo Home Assistant, com um ESP32 ligado no cabo do controlador da
-parede. Cada aparelho aparece no Home Assistant com o modo, a temperatura desejada, as temperaturas da unidade
+Lê dois aparelhos centrais Carrier Ecosplit pelo Home Assistant, com um só ESP32 ligado nos cabos dos dois controladores
+da parede. Cada aparelho aparece no Home Assistant com o modo, a temperatura desejada, as temperaturas da unidade
 externa, as correntes dos compressores e os dados do inverter. Um sensor ligado ao ESP32 mede a temperatura e a
 humidade do cômodo.
 
-> **Em andamento.** As placas só leem o barramento, ainda sem controlar os aparelhos. Elas compilam, mas ainda não
-> foram testadas no barramento. O próximo passo é o controle, descrito no [plano](#plano).
+> **Em andamento.** A placa já funciona com o sensor de temperatura e humidade. A leitura dos dois barramentos compila,
+> mas espera os módulos RS-485 e ainda não foi testada neles. A placa só lê, sem controlar os aparelhos. O próximo
+> passo é o controle, descrito no [plano](#plano).
 
 Outros documentos deste projeto:
 
 - [protocolo.md](protocolo.md): o mapa dos quadros do barramento
 - [captura.md](captura.md): como o protocolo foi descoberto e como capturar o barramento pelo PC
-- [mqtt.md](mqtt.md): como mandar as leituras para o Home Assistant pelo PC, por MQTT, sem os ESP32
+- [mqtt.md](mqtt.md): como mandar as leituras para o Home Assistant pelo PC, por MQTT, sem o ESP32
 
 ## Peças
 
-Para cada aparelho:
-
 - ESP32 DevKit
-- Módulo RS-485 de **3,3 V** com os pinos DE e RE expostos, como os de MAX3485 ou SP3485
+- Dois módulos RS-485 de **3,3 V** com os pinos DE e RE expostos, um para cada aparelho. Prefira os **isolados**: sem
+  isolação, o ESP32 une o GND dos dois aparelhos
 - Fonte de 5 V para o ESP32
 - Sensor de temperatura e humidade SHT31 em plaquinha (veja as
   [alternativas](../ar-condicionado/README.md#sensor-de-temperatura-e-humidade))
@@ -36,10 +36,10 @@ Evite estes módulos RS-485:
 ![Esquema de ligação do ESP32 com o módulo RS-485, o cabo do controlador, o sensor SHT31 e a fonte de 5 V](ligacoes.svg)
 
 ```
-Módulo RS-485
+Módulo RS-485 (um para cada aparelho)
   VCC ── 3V3
   GND ── GND do ESP32 e GND do cabo do controlador
-  RO ── GPIO16 (RX2)
+  RO ── GPIO16 no primeiro aparelho, GPIO25 no segundo
   DI ── sem ligação
   DE e RE ── GND (o módulo só recebe)
   A ── Y/A do cabo do controlador
@@ -60,17 +60,20 @@ Fonte de 5 V
   − ── GND
 ```
 
+- O desenho mostra um aparelho. O módulo do segundo é ligado igual, com o RO no GPIO25 e o A e o B no cabo do
+  segundo controlador.
 - O módulo entra **em paralelo** com o controlador, sem desligar nenhum fio dele.
 - Mexa só no cabo do controlador. A alimentação do aparelho é de 380 V.
 - O fio de 12V do cabo do controlador fica sem ligação. Isole a ponta dele enquanto mexe: se ele encostar em A ou B,
   o módulo pode queimar.
 - O GND precisa ser comum entre a fonte do ESP32, o módulo e o cabo do controlador. Sem ele, a referência fica solta
-  e a leitura falha.
+  e a leitura falha. Nos módulos isolados, o GND do lado do barramento vai no cabo do controlador, e o do lado do
+  ESP32, no ESP32. Não ligue um no outro.
 - Muitos módulos têm um resistor de terminação de 120 Ω entre A e B (marcado "121"). O barramento já tem a sua
   terminação, e mais uma pode enfraquecer o sinal entre o controlador e a condensadora. Com o módulo ligado, meça a
   tensão entre A e B com o aparelho funcionando. Se ela cair abaixo de cerca de 1 V, retire o resistor.
-- Em placas com PSRAM (ESP32-WROVER), o GPIO16 é usado pela memória. Nesse caso, escolha outro pino com a
-  substituição `ecosplit_rx_pin` no YAML da placa.
+- Em placas com PSRAM (ESP32-WROVER), o GPIO16 é usado pela memória. Nesse caso, escolha outro pino na
+  variável `rx_pin` do aparelho, em [`evaporadoras.yaml`](../../evaporadoras.yaml).
 
 ### Como a placa usa o barramento
 
@@ -81,12 +84,12 @@ ms, a placa da condensadora consulta o controlador, que responde com o modo e a 
 para todos as leituras do aparelho. O ESP32 só escuta essa conversa e publica os valores. O mapa completo está em
 [protocolo.md](protocolo.md).
 
-A placa não tem como transmitir, por dois motivos: o UART não tem pino de TX, e o DE e o RE do módulo ficam no GND,
-o que deixa o transmissor dele sempre desligado.
+A placa não tem como transmitir, por dois motivos: os UARTs não têm pino de TX, e o DE e o RE dos módulos ficam no GND,
+o que deixa os transmissores sempre desligados.
 
 ## Sensor de temperatura e humidade
 
-As placas `evap-1.yaml` e `evap-2.yaml` incluem o pacote do SHT31, em
+A placa `evaporadoras.yaml` inclui o pacote do SHT31, em
 [`packages/sht31.yaml`](../../packages/sht31.yaml), o mesmo do ar-condicionado por IR. Para usar outro sensor, siga
 as [alternativas](../ar-condicionado/README.md#sensor-de-temperatura-e-humidade) do guia do ar-condicionado.
 
@@ -97,29 +100,32 @@ fora do vento da saída de ar.
 ## Primeira gravação
 
 Prepare o ambiente e o `secrets.yaml` como descrito no [README](../../README.md#preparar-o-ambiente). Depois, na
-raiz do repositório, grave cada placa:
+raiz do repositório, grave a placa:
 
 ```sh
-.venv/bin/esphome run evap-1.yaml
-.venv/bin/esphome run evap-2.yaml
+.venv/bin/esphome run evaporadoras.yaml
 ```
 
 Com a placa no USB, escolha a porta serial. As próximas gravações podem ser feitas pelo Wi-Fi.
 
-Para conferir a leitura antes de ligar no Home Assistant, olhe o log: `.venv/bin/esphome logs evap-1.yaml`. Em
-poucos segundos, os valores devem aparecer sendo publicados.
+A leitura dos dois aparelhos vem comentada no [`evaporadoras.yaml`](../../evaporadoras.yaml). Com os módulos RS-485
+ligados, tire os comentários de `evap_1` e `evap_2` e grave de novo. Dá para ativar um aparelho de cada vez.
+
+Para conferir a leitura, olhe o log: `.venv/bin/esphome logs evaporadoras.yaml`. Em poucos segundos, os valores devem
+aparecer sendo publicados.
 
 ## Home Assistant
 
 ### Adicionar o dispositivo
 
-1. Em **Configurações → Dispositivos e serviços**, cada placa deve aparecer como descoberta. Clique em
+1. Em **Configurações → Dispositivos e serviços**, a placa deve aparecer como descoberta. Clique em
    **Adicionar**.
-2. Se ela não aparecer, vá em **Adicionar integração → ESPHome** e informe `evap-1.local` (ou `evap-2.local`) ou o
+2. Se ela não aparecer, vá em **Adicionar integração → ESPHome** e informe `esp32-evaporadoras.local` ou o
    IP do ESP32, com a porta `6053`.
 3. Informe o `api_key` do `secrets.yaml` quando for solicitado.
 
-Os dispositivos aparecem como "Evaporadora 1" e "Evaporadora 2".
+A placa aparece como "ESP32 Evaporadoras", com a temperatura e a humidade do SHT31. Com a leitura ativada, cada aparelho
+aparece como um dispositivo próprio, "Evaporadora 1" e "Evaporadora 2".
 
 ### Entidades
 
@@ -146,7 +152,7 @@ só quando muda, para não encher o histórico a cada ciclo de 656 ms.
 ## Solução de problemas
 
 - **"Comunicação" fica desligada:** confira se A e B estão invertidos, se o GND do módulo está ligado ao GND do cabo
-  do controlador e se o RO vai no GPIO16. Para conferir o barramento sem o ESP32, use o
+  do controlador e se o RO vai no pino certo, GPIO16 no primeiro aparelho e GPIO25 no segundo. Para conferir o barramento sem o ESP32, use o
   [monitor ao vivo](captura.md#monitor-ao-vivo) pelo PC.
 - **O controlador da parede mostra erro de comunicação depois de ligar o módulo:** solte o módulo. Confira se o DE e
   o RE estão no GND e se o módulo tem o resistor de 120 Ω entre A e B. Os códigos de erro do controlador, como o
@@ -185,7 +191,7 @@ placa informa que a condensadora é inverter:
 | Primeiro | Corrente 1 e corrente 2. Tipo `F10` na tela principal |
 | Segundo | Frequência do compressor, corrente do compressor, temperatura do dissipador e tensão do barramento DC. Tipo `V10` na tela principal |
 
-O barramento dos dois leva os mesmos dados, e as placas mostram todos eles.
+O barramento dos dois leva os mesmos dados, e a placa mostra todos eles.
 
 O [catálogo do Ecosplit][catalogo] lista a 38EVC10386S como condensadora compatível com as evaporadoras 40VX. O
 [manual de instalação, operação e manutenção][iom] traz as chaves DIP, a tabela de códigos de erro e o kit de
@@ -196,8 +202,8 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
 1. **Capturar pelo PC.** Feito. O barramento é RS-485 a 9600 baud, 8N1. Veja [captura.md](captura.md).
 2. **Mapear o protocolo.** Quase todo feito: modo, temperaturas, correntes, inverter e código de erro estão
    confirmados. Ainda faltam alguns bytes. Veja [protocolo.md](protocolo.md).
-3. **Ler pelo Home Assistant.** As placas `evap-1` e `evap-2` estão prontas e esperam o módulo RS-485 para o teste no
-   barramento.
+3. **Ler pelo Home Assistant.** A placa `esp32-evaporadoras` já está na rede com o SHT31. A leitura dos dois aparelhos está pronta
+   e espera os módulos RS-485 para o teste no barramento.
 4. **Controlar.** No RS-485, só um lado pode comandar por vez. A placa da condensadora consulta um endereço `F1` que
    ninguém responde, e responder a ele no formato do controlador [não teve efeito](captura.md#resultado-do-teste).
    Pelo [manual][iom], o barramento é um "protocolo fechado", e a Carrier vende um conversor para Modbus RTU, o
@@ -217,7 +223,7 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
 
 - Descobrir por que o barramento DC do primeiro aparelho tem uma [escala
   diferente](protocolo.md#barramento-dc-os-dois-aparelhos-são-diferentes): passos de 3 V, contra 4 V no segundo, com
-  placas que parecem do mesmo modelo. O `evap-1` já usa 3 V, que bate com os ~560 V do multímetro. Comparar com o
+  placas que parecem do mesmo modelo. O primeiro já usa 3 V, que bate com os ~560 V do multímetro. Comparar com o
   "Dcbus Volt" do controlador e com as etiquetas das duas placas. Se aparecer o erro E-48 de vez em quando, a placa
   deve estar medindo a tensão errado
 - Conferir a carga de gás do primeiro aparelho com um técnico. O histórico de erros (botão ALARME) tem E-02 (falta de

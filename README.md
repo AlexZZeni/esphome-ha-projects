@@ -9,7 +9,7 @@ Dispositivos feitos com ESP32 e [ESPHome](https://esphome.io/) para controlar a 
 | Ar-condicionado por infravermelho, com sensor de temperatura e humidade | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
 | Ventilador de teto com luz por infravermelho | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ventilador](docs/ventilador/README.md) |
 | Ar-condicionado Midea com controle Carrier (protocolo Coolix), com sensor de temperatura e humidade | [`esp32-squad-1.yaml`](esp32-squad-1.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
-| Ar-condicionado central Carrier Ecosplit pelo barramento RS-485 do controlador, só leitura, com sensor de temperatura e humidade (em andamento) | [`evap-1.yaml`](evap-1.yaml) e [`evap-2.yaml`](evap-2.yaml) | [docs/carrier-ecosplit](docs/carrier-ecosplit/README.md) |
+| Dois ares-condicionados centrais Carrier Ecosplit pelo barramento RS-485 do controlador, só leitura, com sensor de temperatura e humidade (em andamento) | [`evaporadoras.yaml`](evaporadoras.yaml) | [docs/carrier-ecosplit](docs/carrier-ecosplit/README.md) |
 
 ## Estrutura
 
@@ -30,7 +30,7 @@ secrets.yaml            senhas e chaves usadas por todas as placas (fica fora do
 | [`ar-ir.yaml`](packages/ar-ir.yaml) | Ar-condicionado por IR. Precisa do `ir.yaml`, de um sensor com o id `temperatura_ambiente` e da substituição `ac_platform` |
 | [`mirage-display.yaml`](packages/mirage-display.yaml) | Botão que acende ou apaga o display do ar. Só para `ac_platform: mirage` |
 | [`ventilador.yaml`](packages/ventilador.yaml) | Ventilador de teto com luz por IR. Precisa do `ir.yaml` |
-| [`ecosplit.yaml`](packages/ecosplit.yaml) | Leitura do Carrier Ecosplit pelo barramento RS-485, com o módulo no GPIO16. Só escuta |
+| [`ecosplit.yaml`](packages/ecosplit.yaml) | Leitura do Carrier Ecosplit pelo barramento RS-485, incluída uma vez para cada aparelho, com as variáveis `evap`, `nome`, `rx_pin` e `dc_bus_step`. Só escuta |
 
 ## Preparar o ambiente
 

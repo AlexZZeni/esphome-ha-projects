@@ -1,7 +1,7 @@
 # Captura do barramento pelo PC
 
 Como o protocolo do Carrier Ecosplit foi descoberto e como capturar o barramento com um adaptador USB para RS-485.
-O mapa dos quadros está em [protocolo.md](protocolo.md), e o guia de montagem das placas está no [README](README.md).
+O mapa dos quadros está em [protocolo.md](protocolo.md), e o guia de montagem da placa está no [README](README.md).
 
 ## O que passa no cabo do controlador
 

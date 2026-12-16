@@ -1,6 +1,6 @@
 # Ecosplit no Home Assistant pelo PC, por MQTT
 
-Enquanto os ESP32 não estão instalados, um PC com Linux e os adaptadores USB-RS485 pode mandar as leituras dos
+Enquanto o ESP32 não está ligado nos barramentos, um PC com Linux e os adaptadores USB-RS485 pode mandar as leituras dos
 aparelhos para o Home Assistant. O [`tools/mqtt_ecosplit.py`](../../tools/mqtt_ecosplit.py) só escuta o barramento,
 como os monitores, e nunca transmite nele. A ligação dos adaptadores está em [captura.md](captura.md#adaptador-usb).
 
@@ -37,7 +37,7 @@ python3 mqtt_ecosplit.py
 
 Em poucos segundos, devem aparecer as linhas "recebendo quadros", de cada aparelho, e "MQTT: conectado". No Home
 Assistant, os aparelhos aparecem na integração MQTT com as mesmas entidades do
-[guia das placas](README.md#entidades), menos o SHT31 e os bytes ainda não identificados. Ctrl+C encerra.
+[guia da placa](README.md#entidades), menos o SHT31 e os bytes ainda não identificados. Ctrl+C encerra.
 
 ## Deixar rodando
 

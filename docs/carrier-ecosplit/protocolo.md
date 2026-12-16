@@ -137,7 +137,7 @@ Nada no quadro diferencia os dois aparelhos, então a escala é informada à mã
 
 | Onde | Primeiro (`evap-1`) | Segundo (`evap-2`) |
 |---|---|---|
-| Placas | `ecosplit_dc_bus_step: "3"` no `evap-1.yaml` | 4, o padrão do `packages/ecosplit.yaml` |
+| `evaporadoras.yaml` | `dc_bus_step: 3` | `dc_bus_step: 4` |
 | `monitor_ecosplit.py` | `--passo-dc 3` | 4, o padrão |
 | `monitor_ecosplit_duplo.py` | `--passo-dc 3 4`, na ordem das portas | |
 
@@ -235,7 +235,7 @@ para não ficar oscilando: ele sobe quando o décimo passa de 0 para 1 e desce q
 dá para só juntar os dois: com o byte 9 em 21 °C e o décimo em 8, a sucção pode ser 20,8 ou 21,8 °C. Com o décimo de 1
 a 5, a leitura é exata.
 
-Por isso, os monitores e as placas mostram a sucção só em graus inteiros, como o controlador. O décimo continua no
+Por isso, os monitores e a placa mostram a sucção só em graus inteiros, como o controlador. O décimo continua no
 quadro bruto que os monitores gravam no CSV.
 
 Os outros bytes não mudaram em nenhuma captura. Ainda faltam os bytes 16, 24 e 25, sempre em `06`, `0C` e `01`, e os
