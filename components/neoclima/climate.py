@@ -1,0 +1,13 @@
+import esphome.codegen as cg
+from esphome.components import climate_ir
+
+AUTO_LOAD = ["climate_ir"]
+
+neoclima_ns = cg.esphome_ns.namespace("neoclima")
+NeoclimaClimate = neoclima_ns.class_("NeoclimaClimate", climate_ir.ClimateIR)
+
+CONFIG_SCHEMA = climate_ir.climate_ir_with_receiver_schema(NeoclimaClimate)
+
+
+async def to_code(config):
+    await climate_ir.new_climate_ir(config)

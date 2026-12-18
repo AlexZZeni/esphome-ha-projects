@@ -1,0 +1,34 @@
+substitutions:
+  # Protocolo do ar. Veja em docs/ar-condicionado/README.md como descobrir o seu.
+  ac_platform: coolix
+
+esphome:
+  name: esp32-sala-servidor
+  friendly_name: ESP32 Sala Servidor
+
+esp32:
+  board: esp32dev
+
+# Componentes deste repositório, como a plataforma neoclima.
+external_components:
+  - source:
+      type: local
+      path: components
+
+packages:
+  base: !include packages/base.yaml
+  ir: !include packages/ir.yaml
+  sht31: !include packages/sht31.yaml
+  ar: !include packages/ar-ir.yaml
+
+# Esta placa controla dois ares com o mesmo emissor e o mesmo receptor.
+# O Carrier usa o mesmo controle do esp32-squad-1 (Coolix). O ELECTRO EL-18H2A usa o protocolo Neoclima.
+climate:
+  - id: !extend ar_condicionado
+    name: Ar Carrier
+  - platform: neoclima
+    id: ar_electro
+    name: Ar Electro
+    transmitter_id: ir_tx
+    receiver_id: ir_rx
+    sensor: temperatura_ambiente
