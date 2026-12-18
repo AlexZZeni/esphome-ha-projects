@@ -31,6 +31,7 @@ secrets.yaml            senhas e chaves usadas por todas as placas (fica fora do
 | [`mirage-display.yaml`](packages/mirage-display.yaml) | Botão que acende ou apaga o display do ar. Só para `ac_platform: mirage` |
 | [`ventilador.yaml`](packages/ventilador.yaml) | Ventilador de teto com luz por IR. Precisa do `ir.yaml` |
 | [`ecosplit.yaml`](packages/ecosplit.yaml) | Leitura do Carrier Ecosplit pelo barramento RS-485, incluída uma vez para cada aparelho, com as variáveis `evap`, `nome`, `rx_pin` e `dc_bus_step`. Só escuta |
+| [`tv-lg.yaml`](packages/tv-lg.yaml) | Botões de liga/desliga e volume de uma TV LG por IR (em teste). Precisa do `ir.yaml` |
 
 ## Preparar o ambiente
 
