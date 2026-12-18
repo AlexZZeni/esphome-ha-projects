@@ -175,6 +175,18 @@ O botão de display do controle só alterna, sem informar se o display está ace
 
 Os aparelhos já testados e o mapa de bytes do protocolo estão em [modelos.md](modelos.md).
 
+### Controles Neoclima
+
+O ESPHome não reconhece o protocolo Neoclima: o log mostra só `Received Pronto`, com quadros de 12 bytes que
+começam com um pulso de cerca de 6 ms. Este repositório inclui uma plataforma para ele em
+[`components/neoclima`](../../components/neoclima), feita para o controle do ELECTRO EL-18H2A. Ela tem os modos
+`cool`, `heat`, `dry`, `fan_only` e `heat_cool`, as ventilações `auto`, `low`, `medium` e `high` e o swing
+`vertical`, e mostra no log os quadros enviados e recebidos.
+
+O [`esp32-sala-servidor.yaml`](../../esp32-sala-servidor.yaml) usa essa plataforma junto com a `coolix`, para
+controlar dois ares com o mesmo emissor. Os dois protocolos são diferentes, então um aparelho ignora os comandos do
+outro. O mapa de bytes está em [modelos.md](modelos.md#protocolo-neoclima-electro-el-18h2a).
+
 ## Home Assistant
 
 Nos exemplos abaixo, `climate.ar_condicionado` é o ID esperado da entidade. Confira o seu em **Configurações →

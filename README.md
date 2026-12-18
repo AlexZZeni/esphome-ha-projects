@@ -9,6 +9,7 @@ Dispositivos feitos com ESP32 e [ESPHome](https://esphome.io/) para controlar a 
 | Ar-condicionado por infravermelho, com sensor de temperatura e humidade | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
 | Ventilador de teto com luz por infravermelho | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ventilador](docs/ventilador/README.md) |
 | Ar-condicionado Midea com controle Carrier (protocolo Coolix), com sensor de temperatura e humidade | [`esp32-squad-1.yaml`](esp32-squad-1.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
+| Dois ares-condicionados por infravermelho na sala do servidor, um Carrier (Coolix) e um ELECTRO EL-18H2A (Neoclima), com sensor de temperatura e humidade | [`esp32-sala-servidor.yaml`](esp32-sala-servidor.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
 | Dois ares-condicionados centrais Carrier Ecosplit pelo barramento RS-485 do controlador, só leitura, com sensor de temperatura e humidade (em andamento) | [`evaporadoras.yaml`](evaporadoras.yaml) | [docs/carrier-ecosplit](docs/carrier-ecosplit/README.md) |
 
 ## Estrutura
@@ -16,7 +17,7 @@ Dispositivos feitos com ESP32 e [ESPHome](https://esphome.io/) para controlar a 
 ```
 ar-condicionado.yaml    uma placa = um arquivo, que inclui os pacotes de que ela precisa
 packages/               partes reutilizáveis: rede, IR, sensores e aparelhos
-components/             componentes próprios do ESPHome, como a plataforma mirage e a leitura do ecosplit
+components/             componentes próprios do ESPHome, como as plataformas mirage e neoclima e a leitura do ecosplit
 docs/<projeto>/         guia (README.md), diagramas e mapas de protocolo de cada projeto
 tools/                  scripts para usar no PC, como a captura do barramento RS-485
 secrets.yaml            senhas e chaves usadas por todas as placas (fica fora do git)
