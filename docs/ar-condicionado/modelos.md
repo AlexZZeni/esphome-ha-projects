@@ -5,7 +5,7 @@ Aparelhos de ar-condicionado já testados com este projeto, com o protocolo do c
 
 | Ar-condicionado | Protocolo | Plataforma | Status | Observações |
 |---|---|---|---|---|
-| Super Split SS009 | Mirage, modelo KKG9AC1 | [`mirage`](../components/mirage) (deste repositório) | Funciona | Frio, aquecer, desumidificar, ventilar e automático. 16 a 32 °C. O controle original atualiza o Home Assistant. Testado com o ESPHome 2026.10.2. |
+| Super Split SS009 | Mirage, modelo KKG9AC1 | [`mirage`](../../components/mirage) (deste repositório) | Funciona | Frio, aquecer, desumidificar, ventilar e automático. 16 a 32 °C. O controle original atualiza o Home Assistant. Testado com o ESPHome 2026.10.2. |
 | Midea (modelo não anotado), com controle Carrier | Coolix | [`coolix`](https://esphome.io/components/climate/climate_ir/) | Em teste | Ventilação e oscilação funcionam pelo Home Assistant. Os quadros de frio, ventilar e desligar são iguais aos do controle Carrier, mas ainda falta confirmar que o ar gela com o comando do ESP32. A plataforma `midea_ir` não controlou o aparelho. 17 a 30 °C. O controle original atualiza o Home Assistant. Testado com o ESPHome 2026.10.2. |
 
 **Status**
@@ -16,7 +16,7 @@ Aparelhos de ar-condicionado já testados com este projeto, com o protocolo do c
 
 ## Como adicionar um modelo
 
-1. Descubra o protocolo seguindo a seção "Descobrir o protocolo" do [guia do ar-condicionado](ar-condicionado.md#descobrir-o-protocolo).
+1. Descubra o protocolo seguindo a seção "Descobrir o protocolo" do [guia do ar-condicionado](README.md#descobrir-o-protocolo).
 2. Teste pelo Home Assistant: ligar, desligar, cada modo, a temperatura mínima e a máxima, e cada velocidade de
    ventilação.
 3. Acrescente uma linha na tabela com o modelo da etiqueta do aparelho, o protocolo que apareceu no log, a plataforma

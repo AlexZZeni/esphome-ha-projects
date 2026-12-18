@@ -6,17 +6,19 @@ Dispositivos feitos com ESP32 e [ESPHome](https://esphome.io/) para controlar a 
 
 | Projeto | Placa | Guia |
 |---|---|---|
-| Ar-condicionado por infravermelho, com sensor de temperatura e humidade | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ar-condicionado.md](docs/ar-condicionado.md) |
-| Ventilador de teto com luz por infravermelho | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ventilador.md](docs/ventilador.md) |
-| Ar-condicionado Midea com controle Carrier (protocolo Coolix), com sensor de temperatura e humidade | [`esp32-squad-1.yaml`](esp32-squad-1.yaml) | [docs/ar-condicionado.md](docs/ar-condicionado.md) |
+| Ar-condicionado por infravermelho, com sensor de temperatura e humidade | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
+| Ventilador de teto com luz por infravermelho | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ventilador](docs/ventilador/README.md) |
+| Ar-condicionado Midea com controle Carrier (protocolo Coolix), com sensor de temperatura e humidade | [`esp32-squad-1.yaml`](esp32-squad-1.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
+| Dois ares-condicionados centrais Carrier Ecosplit pelo barramento RS-485 do controlador, só leitura, com sensor de temperatura e humidade (em andamento) | [`evaporadoras.yaml`](evaporadoras.yaml) | [docs/carrier-ecosplit](docs/carrier-ecosplit/README.md) |
 
 ## Estrutura
 
 ```
 ar-condicionado.yaml    uma placa = um arquivo, que inclui os pacotes de que ela precisa
 packages/               partes reutilizáveis: rede, IR, sensores e aparelhos
-components/             componentes próprios do ESPHome, como a plataforma mirage
-docs/                   guia de cada projeto, diagramas e modelos testados
+components/             componentes próprios do ESPHome, como a plataforma mirage e a leitura do ecosplit
+docs/<projeto>/         guia (README.md), diagramas e mapas de protocolo de cada projeto
+tools/                  scripts para usar no PC, como a captura do barramento RS-485
 secrets.yaml            senhas e chaves usadas por todas as placas (fica fora do git)
 ```
 
@@ -28,6 +30,7 @@ secrets.yaml            senhas e chaves usadas por todas as placas (fica fora do
 | [`ar-ir.yaml`](packages/ar-ir.yaml) | Ar-condicionado por IR. Precisa do `ir.yaml`, de um sensor com o id `temperatura_ambiente` e da substituição `ac_platform` |
 | [`mirage-display.yaml`](packages/mirage-display.yaml) | Botão que acende ou apaga o display do ar. Só para `ac_platform: mirage` |
 | [`ventilador.yaml`](packages/ventilador.yaml) | Ventilador de teto com luz por IR. Precisa do `ir.yaml` |
+| [`ecosplit.yaml`](packages/ecosplit.yaml) | Leitura do Carrier Ecosplit pelo barramento RS-485, incluída uma vez para cada aparelho, com as variáveis `evap`, `nome`, `rx_pin` e `dc_bus_step`. Só escuta |
 | [`tv-lg.yaml`](packages/tv-lg.yaml) | Botões de liga/desliga e volume de uma TV LG por IR (em teste). Precisa do `ir.yaml` |
 
 ## Preparar o ambiente
@@ -65,4 +68,5 @@ usuário ao grupo `dialout` e entre na sessão de novo. Depois disso, as gravaç
 2. Dê à placa um `name` que nenhuma outra use. Duas placas com o mesmo nome na rede confundem o Home Assistant.
 3. Coloque o que for específico de um aparelho em um pacote novo em `packages/`, para que outra placa possa
    reaproveitar.
-4. Escreva o guia em `docs/` e acrescente o projeto à tabela acima.
+4. Crie uma pasta em `docs/` com o nome do projeto, escreva o guia no `README.md` dela e acrescente o projeto à
+   tabela acima.

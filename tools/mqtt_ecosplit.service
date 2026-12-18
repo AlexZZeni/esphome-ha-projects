@@ -1,0 +1,14 @@
+# Serviço do systemd para o mqtt_ecosplit.py, instalado no usuário (docs/carrier-ecosplit/mqtt.md).
+# Troque ~/ecosplit pela pasta dos scripts. %h é a pasta do usuário.
+[Unit]
+Description=Carrier Ecosplit para o Home Assistant por MQTT
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/ecosplit
+ExecStart=/usr/bin/python3 mqtt_ecosplit.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

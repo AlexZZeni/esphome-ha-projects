@@ -1,0 +1,28 @@
+# Configuração do mqtt_ecosplit.py. Copie como mqtt_ecosplit.toml, que fica fora do git por causa da senha.
+
+[mqtt]
+host = "homeassistant.local"
+porta = 1883
+usuario = "ecosplit"
+senha = "troque-esta-senha"
+# Segundos entre as leituras. Ligar, desligar, modo, compressor 2 e erro são enviados na hora.
+intervalo = 10
+
+# Um bloco por aparelho. Use o nome em /dev/serial/by-path, porque /dev/ttyUSB0 e /dev/ttyUSB1 podem trocar entre si
+# quando o PC reinicia: ls -l /dev/serial/by-path
+[[aparelho]]
+id = "evap-1"
+nome = "Evaporadora 1"
+porta = "/dev/serial/by-path/pci-0000:00:14.0-usb-0:2:1.0-port0"
+# Volts por passo do barramento DC (docs/carrier-ecosplit/protocolo.md). O padrão é 4.
+passo_dc = 3
+
+[[aparelho]]
+id = "evap-2"
+nome = "Evaporadora 2"
+porta = "/dev/serial/by-path/pci-0000:00:14.0-usb-0:1:1.0-port0"
+passo_dc = 4
+
+# Tire o # para gravar também um CSV por dia, com os quadros brutos. São cerca de 75 MB por dia com dois aparelhos.
+# [csv]
+# pasta = "~/ecosplit-csv"

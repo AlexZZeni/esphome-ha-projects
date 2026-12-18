@@ -2,3 +2,11 @@ secrets.yaml
 .venv/
 .esphome/
 __pycache__/
+
+# Capturas, leituras e testes do barramento RS-485 (tools/)
+captura-*.txt
+*.csv
+teste-f1-*.txt
+
+# Senha do MQTT (tools/mqtt_ecosplit.py)
+mqtt_ecosplit.toml

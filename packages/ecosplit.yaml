@@ -1,0 +1,143 @@
+# Carrier Ecosplit pelo barramento RS-485 do controlador, só escutando. Guia em docs/carrier-ecosplit/README.md.
+# O UART não tem pino de TX, e o DE e o RE do módulo RS-485 ficam ligados no GND: a placa não consegue transmitir.
+#
+# Inclua uma vez para cada aparelho, com estas variáveis (exemplo em evaporadoras.yaml):
+#   evap          id do aparelho, sem espaços nem hífen. Vira o id do UART, do componente e do dispositivo
+#   nome          nome do dispositivo no Home Assistant
+#   rx_pin        pino ligado no RO do módulo RS-485
+#   dc_bus_step   volts por passo do byte do barramento DC (docs/carrier-ecosplit/protocolo.md)
+esphome:
+  devices:
+    - id: ${evap}
+      name: ${nome}
+
+uart:
+  - id: ${evap}_bus
+    rx_pin: ${rx_pin}
+    baud_rate: 9600
+
+ecosplit:
+  - id: ${evap}_hub
+    uart_id: ${evap}_bus
+    dc_bus_step: ${dc_bus_step}
+
+sensor:
+  - platform: ecosplit
+    ecosplit_id: ${evap}_hub
+    target_temperature:
+      name: Temperatura desejada
+      device_id: ${evap}
+    room_temperature:
+      name: Temperatura no controlador
+      device_id: ${evap}
+    outdoor_temperature:
+      name: Temperatura externa
+      device_id: ${evap}
+    condenser_temperature:
+      name: Temperatura do condensador
+      device_id: ${evap}
+    suction_temperature:
+      name: Temperatura de sucção
+      device_id: ${evap}
+    discharge_1_temperature:
+      name: Temperatura de descarga 1
+      device_id: ${evap}
+    discharge_2_temperature:
+      name: Temperatura de descarga 2
+      device_id: ${evap}
+    heatsink_temperature:
+      name: Temperatura do dissipador
+      device_id: ${evap}
+    compressor_1_current:
+      name: Corrente 1
+      device_id: ${evap}
+    compressor_2_current:
+      name: Corrente 2
+      device_id: ${evap}
+    inverter_frequency:
+      name: Frequência do compressor 1 (inverter)
+      device_id: ${evap}
+    inverter_target_frequency:
+      name: Frequência pedida ao compressor 1 (inverter)
+      device_id: ${evap}
+    capacity_demand:
+      name: Demanda de capacidade
+      device_id: ${evap}
+    inverter_current:
+      name: Corrente do compressor 1 (inverter)
+      device_id: ${evap}
+    dc_bus_voltage:
+      name: Tensão do barramento DC
+      device_id: ${evap}
+    outdoor_fan_speed:
+      name: Rotação do ventilador externo
+      device_id: ${evap}
+    # Bytes ainda não identificados (docs/carrier-ecosplit/protocolo.md). Ficam como diagnóstico para acompanhar no histórico.
+    controller_byte_8:
+      name: Controlador byte 8
+      device_id: ${evap}
+    controller_byte_9:
+      name: Controlador byte 9
+      device_id: ${evap}
+    unit_byte_5:
+      name: Evaporadora byte 5
+      device_id: ${evap}
+    unit_byte_13:
+      name: Evaporadora byte 13
+      device_id: ${evap}
+    unit_byte_16:
+      name: Evaporadora byte 16
+      device_id: ${evap}
+    unit_byte_17:
+      name: Evaporadora byte 17
+      device_id: ${evap}
+    unit_byte_24:
+      name: Evaporadora byte 24
+      device_id: ${evap}
+    unit_byte_25:
+      name: Evaporadora byte 25
+      device_id: ${evap}
+    unit_byte_27:
+      name: Evaporadora byte 27
+      device_id: ${evap}
+    unit_byte_28:
+      name: Evaporadora byte 28
+      device_id: ${evap}
+
+binary_sensor:
+  - platform: ecosplit
+    ecosplit_id: ${evap}_hub
+    online:
+      name: Comunicação
+      device_id: ${evap}
+    power:
+      name: Ligado
+      device_id: ${evap}
+    evaporator_fan:
+      name: Ventilador da evaporadora
+      device_id: ${evap}
+    compressor_2:
+      name: Compressor 2 (fixo)
+      device_id: ${evap}
+    outdoor_fan:
+      name: Ventilador externo
+      device_id: ${evap}
+    error:
+      name: Erro
+      device_id: ${evap}
+    unit_state_bit_01:
+      name: Evaporadora byte 17 bit 01
+      device_id: ${evap}
+    unit_state_bit_80:
+      name: Evaporadora byte 17 bit 80
+      device_id: ${evap}
+
+text_sensor:
+  - platform: ecosplit
+    ecosplit_id: ${evap}_hub
+    mode:
+      name: Modo
+      device_id: ${evap}
+    error:
+      name: Código de erro
+      device_id: ${evap}
