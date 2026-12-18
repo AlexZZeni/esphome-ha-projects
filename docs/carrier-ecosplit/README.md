@@ -73,7 +73,7 @@ Fonte de 5 V
   terminação, e mais uma pode enfraquecer o sinal entre o controlador e a condensadora. Com o módulo ligado, meça a
   tensão entre A e B com o aparelho funcionando. Se ela cair abaixo de cerca de 1 V, retire o resistor.
 - Em placas com PSRAM (ESP32-WROVER), o GPIO16 é usado pela memória. Nesse caso, escolha outro pino na
-  variável `rx_pin` do aparelho, em [`evaporadoras.yaml`](../../evaporadoras.yaml).
+  variável `rx_pin` do aparelho, em [`esp32-evaporadoras.yaml`](../../esp32-evaporadoras.yaml).
 
 ### Como a placa usa o barramento
 
@@ -89,7 +89,7 @@ o que deixa os transmissores sempre desligados.
 
 ## Sensor de temperatura e humidade
 
-A placa `evaporadoras.yaml` inclui o pacote do SHT31, em
+A placa `esp32-evaporadoras.yaml` inclui o pacote do SHT31, em
 [`packages/sht31.yaml`](../../packages/sht31.yaml), o mesmo do ar-condicionado por IR. Para usar outro sensor, siga
 as [alternativas](../ar-condicionado/README.md#sensor-de-temperatura-e-humidade) do guia do ar-condicionado.
 
@@ -103,16 +103,17 @@ Prepare o ambiente e o `secrets.yaml` como descrito no [README](../../README.md#
 raiz do repositório, grave a placa:
 
 ```sh
-.venv/bin/esphome run evaporadoras.yaml
+.venv/bin/esphome run esp32-evaporadoras.yaml
 ```
 
 Com a placa no USB, escolha a porta serial. As próximas gravações podem ser feitas pelo Wi-Fi.
 
-A leitura dos dois aparelhos vem comentada no [`evaporadoras.yaml`](../../evaporadoras.yaml). Com os módulos RS-485
-ligados, tire os comentários de `evap_1` e `evap_2` e grave de novo. Dá para ativar um aparelho de cada vez.
+A leitura dos dois aparelhos vem comentada no [`esp32-evaporadoras.yaml`](../../esp32-evaporadoras.yaml). Com os
+módulos RS-485 ligados, tire os comentários de `evap_1` e `evap_2` e grave de novo. Dá para ativar um aparelho de cada
+vez.
 
-Para conferir a leitura, olhe o log: `.venv/bin/esphome logs evaporadoras.yaml`. Em poucos segundos, os valores devem
-aparecer sendo publicados.
+Para conferir a leitura, olhe o log: `.venv/bin/esphome logs esp32-evaporadoras.yaml`. Em poucos segundos, os valores
+devem aparecer sendo publicados.
 
 ## Home Assistant
 

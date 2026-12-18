@@ -10,7 +10,7 @@ Dispositivos feitos com ESP32 e [ESPHome](https://esphome.io/) para controlar a 
 | Ventilador de teto com luz por infravermelho | [`ar-condicionado.yaml`](ar-condicionado.yaml) | [docs/ventilador](docs/ventilador/README.md) |
 | Ar-condicionado Midea com controle Carrier (protocolo Coolix), com sensor de temperatura e humidade | [`esp32-squad-1.yaml`](esp32-squad-1.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
 | Dois ares-condicionados por infravermelho na sala do servidor, um Carrier (Coolix) e um ELECTRO EL-18H2A (Neoclima), com sensor de temperatura e humidade | [`esp32-sala-servidor.yaml`](esp32-sala-servidor.yaml) | [docs/ar-condicionado](docs/ar-condicionado/README.md) |
-| Dois ares-condicionados centrais Carrier Ecosplit pelo barramento RS-485 do controlador, só leitura, com sensor de temperatura e humidade (em andamento) | [`evaporadoras.yaml`](evaporadoras.yaml) | [docs/carrier-ecosplit](docs/carrier-ecosplit/README.md) |
+| Dois ares-condicionados centrais Carrier Ecosplit pelo barramento RS-485 do controlador, só leitura, com sensor de temperatura e humidade (em andamento) | [`esp32-evaporadoras.yaml`](esp32-evaporadoras.yaml) | [docs/carrier-ecosplit](docs/carrier-ecosplit/README.md) |
 
 ## Estrutura
 

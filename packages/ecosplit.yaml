@@ -1,7 +1,7 @@
 # Carrier Ecosplit pelo barramento RS-485 do controlador, só escutando. Guia em docs/carrier-ecosplit/README.md.
 # O UART não tem pino de TX, e o DE e o RE do módulo RS-485 ficam ligados no GND: a placa não consegue transmitir.
 #
-# Inclua uma vez para cada aparelho, com estas variáveis (exemplo em evaporadoras.yaml):
+# Inclua uma vez para cada aparelho, com estas variáveis (exemplo em esp32-evaporadoras.yaml):
 #   evap          id do aparelho, sem espaços nem hífen. Vira o id do UART, do componente e do dispositivo
 #   nome          nome do dispositivo no Home Assistant
 #   rx_pin        pino ligado no RO do módulo RS-485

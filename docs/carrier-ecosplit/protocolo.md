@@ -137,7 +137,7 @@ Nada no quadro diferencia os dois aparelhos, então a escala é informada à mã
 
 | Onde | Primeiro (`evap-1`) | Segundo (`evap-2`) |
 |---|---|---|
-| `evaporadoras.yaml` | `dc_bus_step: 3` | `dc_bus_step: 4` |
+| `esp32-evaporadoras.yaml` | `dc_bus_step: 3` | `dc_bus_step: 4` |
 | `monitor_ecosplit.py` | `--passo-dc 3` | 4, o padrão |
 | `monitor_ecosplit_duplo.py` | `--passo-dc 3 4`, na ordem das portas | |
 
