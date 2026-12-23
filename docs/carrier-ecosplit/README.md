@@ -5,8 +5,8 @@ da parede. Cada aparelho aparece no Home Assistant com o modo, a temperatura des
 externa, as correntes dos compressores e os dados do inverter. Um sensor ligado ao ESP32 mede a temperatura e a
 humidade do cômodo.
 
-> **Em andamento.** A placa já funciona com o sensor de temperatura e humidade. A leitura dos dois barramentos compila,
-> mas espera os módulos RS-485 e ainda não foi testada neles. A placa só lê, sem controlar os aparelhos. O próximo
+> **Em andamento.** A placa já funciona com o sensor de temperatura e humidade. A leitura dos dois barramentos está
+> ativa, mas ainda não foi testada com os módulos RS-485 ligados. A placa só lê, sem controlar os aparelhos. O próximo
 > passo é o controle, descrito no [plano](#plano).
 
 Outros documentos deste projeto:
@@ -18,36 +18,39 @@ Outros documentos deste projeto:
 ## Peças
 
 - ESP32 DevKit
-- Dois módulos RS-485 de **3,3 V** com os pinos DE e RE expostos, um para cada aparelho. Prefira os **isolados**: sem
-  isolação, o ESP32 une o GND dos dois aparelhos
-- Fonte de 5 V para o ESP32
+- Dois módulos RS-485 de **direção automática** que aceitem 3,3 V, um para cada aparelho. Do lado do ESP32, eles têm
+  os pinos GND, VCC, TXD e RXD, e do lado do barramento, GND, D−/B e D+/A. Prefira os **isolados**: sem isolação, o
+  ESP32 une o GND dos dois aparelhos
+- Dois resistores de 10 kΩ (qualquer valor de 1 kΩ a 10 kΩ serve), um para cada módulo
+- Fonte USB de 5 V para o ESP32
 - Sensor de temperatura e humidade SHT31 em plaquinha (veja as
   [alternativas](../ar-condicionado/README.md#sensor-de-temperatura-e-humidade))
 
-Evite estes módulos RS-485:
+Não alimente os módulos com 5 V. A saída de dados deles fica na tensão do VCC, e o GPIO do ESP32 não aguenta 5 V. Pelo
+mesmo motivo, evite o **MAX485 alimentado em 5 V**, o módulo azul mais comum.
 
-- **MAX485 alimentado em 5 V**, o módulo azul mais comum. A saída RO dele fica em 5 V, e o GPIO do ESP32 não aguenta
-  5 V.
-- **Módulos com direção automática**, que só têm os pinos RX e TX, sem DE e RE. Eles ligam o transmissor sozinhos
-  pelo pino TX, e sem esse controle o ESP32 pode acabar mexendo no barramento.
+Os módulos de direção automática ligam o transmissor sozinhos quando o pino de entrada deles vai para nível baixo.
+Por isso, a ligação abaixo mantém esse pino sempre em 3,3 V, e o módulo só recebe.
 
 ## Ligações
 
 ![Esquema de ligação do ESP32 com o módulo RS-485, o cabo do controlador, o sensor SHT31 e a fonte de 5 V](ligacoes.svg)
 
 ```
-Módulo RS-485 (um para cada aparelho)
-  VCC ── 3V3
-  GND ── GND do ESP32 e GND do cabo do controlador
-  RO ── GPIO16 no primeiro aparelho, GPIO25 no segundo
-  DI ── sem ligação
-  DE e RE ── GND (o módulo só recebe)
-  A ── Y/A do cabo do controlador
-  B ── G/B do cabo do controlador
-
-Cabo do controlador
-  12V ── sem ligação
+Módulo RS-485 1 (evaporadora 1)
   GND ── GND
+  VCC ── 3V3
+  TXD ── GPIO4 (D4)
+  RXD ── resistor de 10 kΩ ── 3V3
+  GND (lado do barramento) ── GND do cabo do controlador 1
+  D−/B ── G/B do cabo do controlador 1
+  D+/A ── Y/A do cabo do controlador 1
+
+Módulo RS-485 2 (evaporadora 2)
+  igual ao 1, com o TXD no GPIO25 (D25) e o barramento no cabo do controlador 2
+
+Cabos dos controladores
+  12V ── sem ligação
 
 Sensor SHT31
   VCC ── 3V3
@@ -56,24 +59,28 @@ Sensor SHT31
   SCL ── GPIO22
 
 Fonte de 5 V
-  + ── VIN (ou o USB)
-  − ── GND
+  cabo USB na placa (ou + no VIN e − no GND)
 ```
 
-- O desenho mostra um aparelho. O módulo do segundo é ligado igual, com o RO no GPIO25 e o A e o B no cabo do
-  segundo controlador.
+- **TXD e RXD:** cada fabricante usa um sentido para esses nomes. A ligação acima segue o mais comum, com o TXD como
+  a saída do módulo. Se a "Comunicação" do aparelho ficar desligada com tudo conferido, troque o TXD e o RXD de lugar.
+  Nenhum dos dois jeitos faz o módulo transmitir: o pino do ESP32 tem pull-up, e o resistor segura o outro em 3,3 V.
+- Ligue o resistor e o pino de dados antes de ligar o módulo no barramento. Sem eles, o pino de entrada fica solto, e
+  o módulo pode transmitir por engano.
 - O módulo entra **em paralelo** com o controlador, sem desligar nenhum fio dele.
 - Mexa só no cabo do controlador. A alimentação do aparelho é de 380 V.
 - O fio de 12V do cabo do controlador fica sem ligação. Isole a ponta dele enquanto mexe: se ele encostar em A ou B,
   o módulo pode queimar.
 - O GND precisa ser comum entre a fonte do ESP32, o módulo e o cabo do controlador. Sem ele, a referência fica solta
   e a leitura falha. Nos módulos isolados, o GND do lado do barramento vai no cabo do controlador, e o do lado do
-  ESP32, no ESP32. Não ligue um no outro.
+  ESP32, no ESP32. Não ligue um no outro. Para saber se o módulo é isolado, meça a continuidade entre os dois GND dele
+  com o módulo solto: se apitar, ele não é isolado, e o ESP32 une o GND dos dois aparelhos.
 - Muitos módulos têm um resistor de terminação de 120 Ω entre A e B (marcado "121"). O barramento já tem a sua
   terminação, e mais uma pode enfraquecer o sinal entre o controlador e a condensadora. Com o módulo ligado, meça a
   tensão entre A e B com o aparelho funcionando. Se ela cair abaixo de cerca de 1 V, retire o resistor.
-- Em placas com PSRAM (ESP32-WROVER), o GPIO16 é usado pela memória. Nesse caso, escolha outro pino na
-  variável `rx_pin` do aparelho, em [`esp32-evaporadoras.yaml`](../../esp32-evaporadoras.yaml).
+- Para usar outros pinos, troque a variável `rx_pin` de cada aparelho em
+  [`esp32-evaporadoras.yaml`](../../esp32-evaporadoras.yaml). Evite o GPIO0, o GPIO2, o GPIO5, o GPIO12 e o GPIO15,
+  que decidem o modo de inicialização.
 
 ### Como a placa usa o barramento
 
@@ -84,8 +91,32 @@ ms, a placa da condensadora consulta o controlador, que responde com o modo e a 
 para todos as leituras do aparelho. O ESP32 só escuta essa conversa e publica os valores. O mapa completo está em
 [protocolo.md](protocolo.md).
 
-A placa não tem como transmitir, por dois motivos: os UARTs não têm pino de TX, e o DE e o RE dos módulos ficam no GND,
-o que deixa os transmissores sempre desligados.
+A placa não tem como transmitir, por dois motivos: os UARTs não têm pino de TX, e o pino de entrada de cada módulo
+fica sempre em 3,3 V, o que deixa o transmissor dele desligado.
+
+### Ligação para controlar
+
+Para o caminho de [trocar o controlador pelo ESP32](#plano), a placa também precisa enviar. Por enquanto, o firmware
+só lê. Este esquema mostra a ligação para quando ele também enviar:
+
+![Esquema de ligação para receber e enviar, com o RXD de cada módulo também ligado a um GPIO de TX e os controladores retirados dos cabos](ligacoes-controle.svg)
+
+```
+Módulo RS-485 1: RXD ── GPIO17 (TX2), além do resistor de 10 kΩ para o 3V3
+Módulo RS-485 2: RXD ── GPIO26 (D26), além do resistor de 10 kΩ para o 3V3
+Controladores da parede: saem dos cabos
+```
+
+- O resto da ligação não muda. Se o TXD e o RXD tiverem sido trocados no teste, o fio novo vai no pino que hoje está
+  no resistor.
+- O resistor continua. Enquanto o ESP32 reinicia ou recebe firmware novo, o GPIO fica solto, e o resistor segura a
+  linha em 3,3 V para o módulo não transmitir.
+- O GPIO17 e o GPIO26 não decidem o modo de inicialização e não mandam pulsos durante a partida, ao contrário do
+  GPIO5, do GPIO14 e do GPIO15.
+- Só ligue o fio novo junto com a retirada do controlador e com o firmware que responde como `C1`. Com o fio ligado e
+  o controlador ainda no cabo, um erro de configuração faria os dois falarem ao mesmo tempo.
+- O controlador pode ter a terminação daquela ponta do cabo. Com tudo desligado, meça a resistência entre Y/A e G/B no
+  cabo, com e sem o controlador. Se ela subir sem ele, deixe o resistor de 120 Ω do módulo no lugar.
 
 ## Sensor de temperatura e humidade
 
@@ -108,9 +139,9 @@ raiz do repositório, grave a placa:
 
 Com a placa no USB, escolha a porta serial. As próximas gravações podem ser feitas pelo Wi-Fi.
 
-A leitura dos dois aparelhos vem comentada no [`esp32-evaporadoras.yaml`](../../esp32-evaporadoras.yaml). Com os
-módulos RS-485 ligados, tire os comentários de `evap_1` e `evap_2` e grave de novo. Dá para ativar um aparelho de cada
-vez.
+A leitura dos dois aparelhos já vem ativa no [`esp32-evaporadoras.yaml`](../../esp32-evaporadoras.yaml), em
+`evap_1` e `evap_2`. Sem os módulos ligados, a "Comunicação" de cada aparelho fica desligada. Para ligar um módulo de
+cada vez, comente o outro aparelho e grave de novo.
 
 Para conferir a leitura, olhe o log: `.venv/bin/esphome logs esp32-evaporadoras.yaml`. Em poucos segundos, os valores
 devem aparecer sendo publicados.
@@ -153,11 +184,13 @@ só quando muda, para não encher o histórico a cada ciclo de 656 ms.
 ## Solução de problemas
 
 - **"Comunicação" fica desligada:** confira se A e B estão invertidos, se o GND do módulo está ligado ao GND do cabo
-  do controlador e se o RO vai no pino certo, GPIO16 no primeiro aparelho e GPIO25 no segundo. Para conferir o barramento sem o ESP32, use o
+  do controlador e se o TXD vai no pino certo, GPIO4 no primeiro aparelho e GPIO25 no segundo. Se tudo estiver certo,
+  troque o TXD e o RXD do módulo de lugar. Para conferir o barramento sem o ESP32, use o
   [monitor ao vivo](captura.md#monitor-ao-vivo) pelo PC.
-- **O controlador da parede mostra erro de comunicação depois de ligar o módulo:** solte o módulo. Confira se o DE e
-  o RE estão no GND e se o módulo tem o resistor de 120 Ω entre A e B. Os códigos de erro do controlador, como o
-  E-19 (conexão do controle) e o E-12 (comunicação), estão no [protocolo](protocolo.md#códigos-de-erro).
+- **O controlador da parede mostra erro de comunicação depois de ligar o módulo:** solte o módulo. Confira se o resistor
+  de 10 kΩ liga ao 3V3 o pino que não vai no ESP32 e se o módulo tem o resistor de 120 Ω entre A e B. Os códigos de
+  erro do controlador, como o E-19 (conexão do controle) e o E-12 (comunicação), estão no
+  [protocolo](protocolo.md#códigos-de-erro).
 - **Os valores do inverter ficam parados:** foi o que aconteceu no primeiro aparelho até 14/12/2026. A placa da
   condensadora estava configurada como fixa, com a chave DIP SW5 ligada, e o controlador mostrava `F10` em vez de
   `V10`. Configurada assim, ela não comanda o inverter. Confira o tipo na 4ª linha da tela principal do controlador
@@ -203,8 +236,8 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
 1. **Capturar pelo PC.** Feito. O barramento é RS-485 a 9600 baud, 8N1. Veja [captura.md](captura.md).
 2. **Mapear o protocolo.** Quase todo feito: modo, temperaturas, correntes, inverter e código de erro estão
    confirmados. Ainda faltam alguns bytes. Veja [protocolo.md](protocolo.md).
-3. **Ler pelo Home Assistant.** A placa `esp32-evaporadoras` já está na rede com o SHT31. A leitura dos dois aparelhos está pronta
-   e espera os módulos RS-485 para o teste no barramento.
+3. **Ler pelo Home Assistant.** A placa `esp32-evaporadoras` já está na rede com o SHT31. Os módulos RS-485
+   chegaram, e a leitura dos dois aparelhos espera a montagem para o teste no barramento.
 4. **Controlar.** No RS-485, só um lado pode comandar por vez. A placa da condensadora consulta um endereço `F1` que
    ninguém responde, e responder a ele no formato do controlador [não teve efeito](captura.md#resultado-do-teste).
    Pelo [manual][iom], o barramento é um "protocolo fechado", e a Carrier vende um conversor para Modbus RTU, o
@@ -214,7 +247,9 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
      ESP32 imitar o kit, se valer a pena.
    - **Trocar o controlador pelo ESP32.** O ESP32 responde como `C1`, no formato já mapeado, e o controlador da parede
      sai do cabo. Perde a tela, o relógio e o histórico de erros, e o manual diz que o ECOCKFR6A é obrigatório, então
-     a placa pode estranhar a falta dele.
+     a placa pode estranhar a falta dele. A [captura da energização](protocolo.md#energização-e-partida) é um bom
+     sinal: a placa não troca nenhum quadro especial com o controlador ao ligar, e liga o aparelho só pelo bit do
+     byte 5. A ligação está no [esquema para controlar](#ligação-para-controlar).
    - **Testar outros formatos no `F1`.** Sem saber o formato do kit, é tentativa às cegas.
 
    Em qualquer caminho, a placa da condensadora continua decidindo quando ligar os compressores e a resistência e
@@ -238,6 +273,8 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
   posição do sensor ou gás quente voltando pelo compressor 2, se a válvula de retenção dele não vedar. Para saber, meça
   a temperatura do tubo de descarga do compressor 2 com ele parado e o inverter funcionando
 - Procurar o preço e o manual do kit K35402026 com a Carrier ou uma revenda
+- Antes de trocar o controlador pelo ESP32, ver o que a líder faz quando o controlador para de responder, desligando
+  o cabo dele com a captura rodando: quanto tempo leva para o E-12, se o aparelho para e se ele volta sozinho
 
 [iom]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/256.01.112_IOM-Ecosplit-Inverter-40MX_STD-C-08-21-view.pdf
 [ecock]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/57bad-MI_Contr-Remoto-ECOCKFR6A-B-01-15-256.01.093-_view.pdf

@@ -42,6 +42,29 @@ A placa da condensadora líder é quem decide: ela aciona os compressores e o ve
 no byte 17 do quadro dela. O controlador só manda os pedidos e mostra o que recebe. A tabela de erros do manual
 confirma isso: o erro E-12 na unidade líder é a falha de comunicação "entre a unidade Líder e o Controle".
 
+### Energização e partida
+
+Capturado em 21/12/2026 no primeiro aparelho, que estava desligado no disjuntor. O segundo continuou gelando, com a
+captura rodando ao mesmo tempo, e só mostrou o ciclo normal.
+
+| Horário | O que passou no cabo |
+|---|---|
+| 07:16:21 a 07:16:34 | Bytes soltos `FF` e um `DF`: ruído dos circuitos ligando, logo depois do disjuntor |
+| 07:16:40.435 | Primeiro quadro: as leituras da líder (`01` → `FE`), já no formato normal. O dissipador (byte 12) e o barramento DC (byte 20) vêm em `00` nos primeiros 1 e 2 ciclos |
+| 07:16:40.645 | Primeira consulta ao controlador (`01` → `C1`) |
+| 07:16:40.679 | O controlador responde 34 ms depois com o quadro comum: `18 01 1C 00 00 01`, desligado, 24 °C, 28,4 °C no ambiente e modo frio |
+| 07:18:10.476 | Ligado pelo controlador: só o byte 5 do quadro dele muda, de `18` para `98` |
+| 07:18:11.541 | No ciclo seguinte, a líder liga o ventilador da evaporadora (byte 17 em `08`) e pede 90% de capacidade (byte 22 em `5A`) |
+| 07:18:31 | Ventilador externo ligado (byte 17 em `0C`), com a rotação subindo. A frequência pedida ao inverter (byte 23) ainda em `00` |
+| 07:22:55 | Os dois compressores funcionando (byte 17 em `0E`): inverter a 60 Hz e compressor 2 com 8,25 A |
+
+Na energização, não passa nenhum quadro de identificação ou de configuração: o ciclo de 4 quadros começa direto, e
+o controlador responde à primeira consulta com o mesmo quadro de sempre. Para ligar, também não há confirmação nem
+quadro extra. Os bytes 8 e 9 do controlador ficaram em `00 00` do começo ao fim.
+
+Ainda falta ver o que a líder faz quando o controlador para de responder: quanto tempo ela espera antes do E-12, se
+desliga os compressores e se volta sozinha quando a resposta volta.
+
 ### O endereço `F1`
 
 O [manual da instalação][iom] diz que o barramento é "RS-485, com protocolo fechado, para converter em protocolo
@@ -66,7 +89,7 @@ Exemplo: `9A 56 C1 FE 0D 19 01 01 00 00 03 E4 BE`, com 25 °C desejados, 25,7 °
 |---|---|---|
 | 5 | Bit 7 (`80`): ligado. Bits 0 a 6: temperatura desejada em °C. `19` = desligado, 25 °C. `99` = ligado, 25 °C. `94` = ligado, 20 °C. `14` = desligado, 20 °C | Confirmado com 25, 23 e 20 °C, ligado e desligado |
 | 6 e 7 | Temperatura ambiente medida no controlador, em décimos de °C, byte mais alto primeiro. `01 01` = 25,7 °C | Confirmado: `01 02` = 25,8 °C, como na tela. A tela atualiza mais devagar que o barramento |
-| 8 e 9 | `00 00`, ligado ou desligado. Talvez a ventilação | A descobrir |
+| 8 e 9 | `00 00` em todas as capturas, ligado ou desligado e também na [energização](#energização-e-partida). Talvez a ventilação. Não parecem ser as capacidades das escravas 2 e 3 do "Capa Type" (`V10+00+00`), porque o controlador recebe esses dados das condensadoras | A descobrir |
 | 10 | Modo: `01` frio, `02` aquecer, `03` ventilar. Segue a ordem do botão de modo | Confirmado |
 
 ## Quadro da condensadora líder (`01` → `FE`, 31 bytes)

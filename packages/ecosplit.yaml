@@ -1,10 +1,12 @@
 # Carrier Ecosplit pelo barramento RS-485 do controlador, só escutando. Guia em docs/carrier-ecosplit/README.md.
-# O UART não tem pino de TX, e o DE e o RE do módulo RS-485 ficam ligados no GND: a placa não consegue transmitir.
+# O UART não tem pino de TX, e o pino de entrada do módulo RS-485 (de direção automática) fica em 3,3 V por um
+# resistor: a placa não consegue transmitir. O pull-up no pino de RX mantém o módulo sem transmitir mesmo com o TXD e
+# o RXD dele trocados.
 #
 # Inclua uma vez para cada aparelho, com estas variáveis (exemplo em esp32-evaporadoras.yaml):
 #   evap          id do aparelho, sem espaços nem hífen. Vira o id do UART, do componente e do dispositivo
 #   nome          nome do dispositivo no Home Assistant
-#   rx_pin        pino ligado no RO do módulo RS-485
+#   rx_pin        pino ligado no TXD do módulo RS-485
 #   dc_bus_step   volts por passo do byte do barramento DC (docs/carrier-ecosplit/protocolo.md)
 esphome:
   devices:
@@ -13,7 +15,11 @@ esphome:
 
 uart:
   - id: ${evap}_bus
-    rx_pin: ${rx_pin}
+    rx_pin:
+      number: ${rx_pin}
+      mode:
+        input: true
+        pullup: true
     baud_rate: 9600
 
 ecosplit:

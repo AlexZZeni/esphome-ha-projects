@@ -15,19 +15,19 @@ external_components:
 packages:
   base: !include packages/base.yaml
   sht31: !include packages/sht31.yaml
-  # Tire os comentários quando os módulos RS-485 estiverem ligados.
-  # evap_1: !include
-  #   file: packages/ecosplit.yaml
-  #   vars:
-  #     evap: evap_1
-  #     nome: Evaporadora 1
-  #     rx_pin: GPIO16
-  #     # Com 4 V, este aparelho mostraria cerca de 760 V, e o multímetro mede cerca de 560 V.
-  #     dc_bus_step: 3
-  # evap_2: !include
-  #   file: packages/ecosplit.yaml
-  #   vars:
-  #     evap: evap_2
-  #     nome: Evaporadora 2
-  #     rx_pin: GPIO25
-  #     dc_bus_step: 4
+  # Um módulo RS-485 para cada aparelho. Ligações em docs/carrier-ecosplit/README.md.
+  evap_1: !include
+    file: packages/ecosplit.yaml
+    vars:
+      evap: evap_1
+      nome: Evaporadora 1
+      rx_pin: GPIO4
+      # Com 4 V, este aparelho mostraria cerca de 760 V, e o multímetro mede cerca de 560 V.
+      dc_bus_step: 3
+  evap_2: !include
+    file: packages/ecosplit.yaml
+    vars:
+      evap: evap_2
+      nome: Evaporadora 2
+      rx_pin: GPIO25
+      dc_bus_step: 4
