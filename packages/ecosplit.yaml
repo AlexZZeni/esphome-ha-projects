@@ -1,13 +1,19 @@
-# Carrier Ecosplit pelo barramento RS-485 do controlador, só escutando. Guia em docs/carrier-ecosplit/README.md.
-# O UART não tem pino de TX, e o pino de entrada do módulo RS-485 (de direção automática) fica em 3,3 V por um
-# resistor: a placa não consegue transmitir. O pull-up no pino de RX mantém o módulo sem transmitir mesmo com o TXD e
-# o RXD dele trocados.
+# Carrier Ecosplit pelo barramento RS-485 do controlador. Guia em docs/carrier-ecosplit/README.md.
+# A placa lê o cabo e pode responder no lugar do controlador da parede. O pino de entrada do módulo RS-485 (de direção
+# automática) fica em 3,3 V por um resistor e também vai no tx_pin. Com a chave "Controle pelo ESP32" desligada, a
+# placa só escuta. Ligada, ela assume quando o controlador da parede parar de responder (tirado do cabo).
 #
 # Inclua uma vez para cada aparelho, com estas variáveis (exemplo em esp32-evaporadoras.yaml):
 #   evap          id do aparelho, sem espaços nem hífen. Vira o id do UART, do componente e do dispositivo
 #   nome          nome do dispositivo no Home Assistant
 #   rx_pin        pino ligado no TXD do módulo RS-485
+#   tx_pin        pino ligado no RXD do módulo RS-485
 #   dc_bus_step   volts por passo do byte do barramento DC (docs/carrier-ecosplit/protocolo.md)
+#   temperatura_ha       entity_id do sensor do Home Assistant com a temperatura do ambiente deste aparelho
+#   temperatura_reserva  id do sensor da placa usado quando o do Home Assistant não tem valor
+#
+# Modo sombra: a placa monta a resposta que mandaria no lugar do controlador e compara com a real, sem enviar nada.
+# Os resultados ficam nos sensores de diagnóstico do fim da lista e no log, a cada 60 s.
 esphome:
   devices:
     - id: ${evap}
@@ -20,14 +26,25 @@ uart:
       mode:
         input: true
         pullup: true
+    tx_pin: ${tx_pin}
     baud_rate: 9600
+    # A líder manda cada byte com 2 bits de parada (11 bits por byte) e rejeita respostas com 1 só.
+    stop_bits: 2
 
 ecosplit:
   - id: ${evap}_hub
     uart_id: ${evap}_bus
     dc_bus_step: ${dc_bus_step}
+    transmit: true
+    room_temperature_sensor: ${evap}_temperatura_ha
+    fallback_temperature_sensor: ${temperatura_reserva}
 
 sensor:
+  - platform: homeassistant
+    id: ${evap}_temperatura_ha
+    entity_id: ${temperatura_ha}
+    internal: true
+
   - platform: ecosplit
     ecosplit_id: ${evap}_hub
     target_temperature:
@@ -109,6 +126,22 @@ sensor:
     unit_byte_28:
       name: Evaporadora byte 28
       device_id: ${evap}
+    # Modo sombra.
+    sent_room_temperature:
+      name: Temperatura para a líder
+      device_id: ${evap}
+    reply_mismatches:
+      name: Respostas simuladas diferentes
+      device_id: ${evap}
+    missed_queries:
+      name: Consultas não vistas
+      device_id: ${evap}
+    unanswered_queries:
+      name: Consultas sem resposta do controlador
+      device_id: ${evap}
+    loop_delay:
+      name: Maior intervalo do loop
+      device_id: ${evap}
 
 binary_sensor:
   - platform: ecosplit
@@ -147,3 +180,21 @@ text_sensor:
     error:
       name: Código de erro
       device_id: ${evap}
+    room_temperature_source:
+      name: Fonte da temperatura para a líder
+      device_id: ${evap}
+    control_state:
+      name: Estado do controle
+      device_id: ${evap}
+
+climate:
+  - platform: ecosplit
+    ecosplit_id: ${evap}_hub
+    name: Ar
+    device_id: ${evap}
+
+switch:
+  - platform: ecosplit
+    ecosplit_id: ${evap}_hub
+    name: Controle pelo ESP32
+    device_id: ${evap}

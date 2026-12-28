@@ -8,9 +8,11 @@ from esphome.const import (
     DEVICE_CLASS_VOLTAGE,
     ENTITY_CATEGORY_DIAGNOSTIC,
     STATE_CLASS_MEASUREMENT,
+    STATE_CLASS_TOTAL_INCREASING,
     UNIT_AMPERE,
     UNIT_CELSIUS,
     UNIT_HERTZ,
+    UNIT_MILLISECOND,
     UNIT_PERCENT,
     UNIT_REVOLUTIONS_PER_MINUTE,
     UNIT_VOLT,
@@ -122,9 +124,35 @@ for index in UNKNOWN_CONTROLLER_BYTES:
 for index in UNKNOWN_UNIT_BYTES:
     SENSORS[f"unit_byte_{index}"] = (SOURCE_UNIT, index, DECODE_RAW, _raw())
 
+
+def _count():
+    return sensor.sensor_schema(
+        accuracy_decimals=0,
+        state_class=STATE_CLASS_TOTAL_INCREASING,
+        entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+    )
+
+
+# Resultados do modo sombra (ecosplit.h), publicados a cada 60 s: chave no YAML -> (método do hub, esquema).
+SHADOW_SENSORS = {
+    "sent_room_temperature": ("set_sent_temperature_sensor", _temperature(1)),
+    "reply_mismatches": ("set_reply_mismatches_sensor", _count()),
+    "missed_queries": ("set_missed_queries_sensor", _count()),
+    "unanswered_queries": ("set_unanswered_queries_sensor", _count()),
+    "loop_delay": (
+        "set_loop_delay_sensor",
+        sensor.sensor_schema(
+            unit_of_measurement=UNIT_MILLISECOND,
+            accuracy_decimals=1,
+            state_class=STATE_CLASS_MEASUREMENT,
+            entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+        ),
+    ),
+}
+
 CONFIG_SCHEMA = ECOSPLIT_CHILD_SCHEMA.extend(
     {cv.Optional(key): schema for key, (_, _, _, schema) in SENSORS.items()}
-)
+).extend({cv.Optional(key): schema for key, (_, schema) in SHADOW_SENSORS.items()})
 
 
 async def to_code(config):
@@ -133,3 +161,7 @@ async def to_code(config):
         if key in config:
             sens = await sensor.new_sensor(config[key])
             cg.add(hub.add_sensor(sens, source, index, decode))
+    for key, (setter, _) in SHADOW_SENSORS.items():
+        if key in config:
+            sens = await sensor.new_sensor(config[key])
+            cg.add(getattr(hub, setter)(sens))

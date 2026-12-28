@@ -32,8 +32,10 @@ protocolo fechado". O [manual do controlador ECOCKFR6A][ecock] pede cabo blindad
 malha aterrada na condensadora.
 
 O protocolo não está documentado e está sendo descoberto por captura, como foi feito com o controle
-[Mirage](../ar-condicionado/modelos.md#protocolo-mirage-kkg9ac1). A primeira captura confirmou RS-485 a 9600 baud, 8N1. O mapa dos
-quadros está em [protocolo.md](protocolo.md).
+[Mirage](../ar-condicionado/modelos.md#protocolo-mirage-kkg9ac1). A primeira captura confirmou RS-485 a 9600 baud, e o
+PC lê o cabo em 8N1 sem erros. No fio, os bytes têm 2 bits de parada (8N2), o que só importa para transmitir: veja o
+[protocolo](protocolo.md#protocolo-do-barramento-do-carrier-ecosplit). O mapa dos quadros está em
+[protocolo.md](protocolo.md).
 
 Não é o protocolo XYE da Midea, que era uma das hipóteses: o XYE usa 4800 baud e quadros que começam com `AA`. Aqui os
 quadros começam com `9A 56`.

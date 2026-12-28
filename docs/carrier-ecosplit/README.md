@@ -1,13 +1,12 @@
 # Ar-condicionado central Carrier Ecosplit pelo barramento do controlador
 
-Lê dois aparelhos centrais Carrier Ecosplit pelo Home Assistant, com um só ESP32 ligado nos cabos dos dois controladores
-da parede. Cada aparelho aparece no Home Assistant com o modo, a temperatura desejada, as temperaturas da unidade
-externa, as correntes dos compressores e os dados do inverter. Um sensor ligado ao ESP32 mede a temperatura e a
-humidade do cômodo.
+Lê e controla dois aparelhos centrais Carrier Ecosplit pelo Home Assistant, com um só ESP32 ligado nos cabos dos
+dois controladores da parede. Cada aparelho aparece no Home Assistant com um termostato, o modo, a temperatura desejada,
+as temperaturas da unidade externa, as correntes dos compressores e os dados do inverter. Um sensor ligado ao ESP32
+mede a temperatura e a humidade do cômodo.
 
-> **Em andamento.** A placa já funciona com o sensor de temperatura e humidade. A leitura dos dois barramentos está
-> ativa, mas ainda não foi testada com os módulos RS-485 ligados. A placa só lê, sem controlar os aparelhos. O próximo
-> passo é o controle, descrito no [plano](#plano).
+> **Em teste.** Desde 28/12/2026, a placa responde no lugar dos dois controladores da parede, que saíram dos cabos, e
+> os dois aparelhos funcionam por ela. Falta acompanhar alguns dias, veja as [pendências](#pendências).
 
 Outros documentos deste projeto:
 
@@ -88,16 +87,16 @@ Fonte de 5 V
 
 O controlador da parede e a placa de controle da condensadora conversam pelo cabo em RS-485, a 9600 baud. A cada 656
 ms, a placa da condensadora consulta o controlador, que responde com o modo e a temperatura desejada, e depois manda
-para todos as leituras do aparelho. O ESP32 só escuta essa conversa e publica os valores. O mapa completo está em
-[protocolo.md](protocolo.md).
+para todos as leituras do aparelho. O ESP32 escuta essa conversa e publica os valores. Com o
+[controle](#controle-pelo-esp32) ligado e o controlador fora do cabo, ele também responde às consultas no lugar do
+controlador. O mapa completo está em [protocolo.md](protocolo.md).
 
-A placa não tem como transmitir, por dois motivos: os UARTs não têm pino de TX, e o pino de entrada de cada módulo
-fica sempre em 3,3 V, o que deixa o transmissor dele desligado.
+O pino de entrada de cada módulo fica em 3,3 V pelo resistor de 10 kΩ, o que deixa o transmissor dele desligado. Só
+o firmware, pelo pino de TX, faz o módulo transmitir.
 
 ### Ligação para controlar
 
-Para o caminho de [trocar o controlador pelo ESP32](#plano), a placa também precisa enviar. Por enquanto, o firmware
-só lê. Este esquema mostra a ligação para quando ele também enviar:
+Para [controlar](#controle-pelo-esp32), a placa também precisa enviar. Esta é a ligação em uso desde 28/12/2026:
 
 ![Esquema de ligação para receber e enviar, com o RXD de cada módulo também ligado a um GPIO de TX e os controladores retirados dos cabos](ligacoes-controle.svg)
 
@@ -113,8 +112,9 @@ Controladores da parede: saem dos cabos
   linha em 3,3 V para o módulo não transmitir.
 - O GPIO17 e o GPIO26 não decidem o modo de inicialização e não mandam pulsos durante a partida, ao contrário do
   GPIO5, do GPIO14 e do GPIO15.
-- Só ligue o fio novo junto com a retirada do controlador e com o firmware que responde como `C1`. Com o fio ligado e
-  o controlador ainda no cabo, um erro de configuração faria os dois falarem ao mesmo tempo.
+- O firmware só transmite com a chave "Controle pelo ESP32" ligada e depois de o controlador parar de responder.
+  Mesmo assim, não grave nesta placa outro firmware que use o GPIO17 ou o GPIO26 com o controlador no cabo: os dois
+  falariam ao mesmo tempo.
 - O controlador pode ter a terminação daquela ponta do cabo. Com tudo desligado, meça a resistência entre Y/A e G/B no
   cabo, com e sem o controlador. Se ela subir sem ele, deixe o resistor de 120 Ω do módulo no lugar.
 
@@ -125,7 +125,8 @@ A placa `esp32-evaporadoras.yaml` inclui o pacote do SHT31, em
 as [alternativas](../ar-condicionado/README.md#sensor-de-temperatura-e-humidade) do guia do ar-condicionado.
 
 O controlador da parede também mede a temperatura, e ela aparece como "Temperatura no controlador". O SHT31 mede
-onde o ESP32 estiver, então dá para comparar os dois pontos do cômodo. Mantenha o sensor longe do calor da placa e
+onde o ESP32 estiver, então dá para comparar os dois pontos do cômodo. Com o [controle](#controle-pelo-esp32) ligado,
+o SHT31 é a reserva da temperatura que vai para a líder. Mantenha o sensor longe do calor da placa e
 fora do vento da saída de ar.
 
 ## Primeira gravação
@@ -141,7 +142,8 @@ Com a placa no USB, escolha a porta serial. As próximas gravações podem ser f
 
 A leitura dos dois aparelhos já vem ativa no [`esp32-evaporadoras.yaml`](../../esp32-evaporadoras.yaml), em
 `evap_1` e `evap_2`. Sem os módulos ligados, a "Comunicação" de cada aparelho fica desligada. Para ligar um módulo de
-cada vez, comente o outro aparelho e grave de novo.
+cada vez, comente o outro aparelho e grave de novo. Na primeira gravação, a chave "Controle pelo ESP32" de cada
+aparelho vem desligada, e a placa só escuta.
 
 Para conferir a leitura, olhe o log: `.venv/bin/esphome logs esp32-evaporadoras.yaml`. Em poucos segundos, os valores
 devem aparecer sendo publicados.
@@ -174,12 +176,56 @@ aparece como um dispositivo próprio, "Evaporadora 1" e "Evaporadora 2".
 | Erro, Código de erro | Erro atual da condensadora, o mesmo do "Sys Error" do controlador. "Erro" liga quando há algum, e "Código de erro" mostra o código e o nome, como "E-24: Temperatura de sucção alta" |
 | Temperatura, Humidade | Sensor SHT31 da placa |
 | Comunicação | Fica desligada quando a placa passa 5 segundos sem receber um quadro válido |
+| Ar | Termostato do aparelho. Com o controlador da parede no comando, só mostra o que ele pede. Veja o [controle](#controle-pelo-esp32) |
+| Controle pelo ESP32, Estado do controle | A chave do controle e o que a placa está fazendo: só escutando, esperando o controlador parar de responder, ou respondendo no lugar dele |
+| Temperatura para a líder, Fonte da temperatura para a líder | A temperatura ambiente que a placa manda, ou mandaria, no lugar do controlador, e de onde ela vem |
 
 Sem comunicação, os valores do barramento ficam como indisponíveis, em vez de mostrar números velhos.
 
-Em **Diagnóstico** ficam os bytes ainda não identificados, como "Evaporadora byte 16", e os bits do byte 17 ainda
+Em **Diagnóstico** também ficam os contadores do modo sombra: "Respostas simuladas diferentes", "Consultas não
+vistas", "Consultas sem resposta do controlador" e "Maior intervalo do loop". Eles comparam, a cada consulta, a
+resposta que a placa montaria com a do controlador, e mostram se ela teria visto a consulta a tempo.
+
+Em **Diagnóstico** ficam ainda os bytes não identificados, como "Evaporadora byte 16", e os bits do byte 17 ainda
 não confirmados. Eles ficam no histórico do Home Assistant para ajudar a descobrir o que são. Cada valor é publicado
 só quando muda, para não encher o histórico a cada ciclo de 656 ms.
+
+## Controle pelo ESP32
+
+A placa responde às consultas da líder no lugar do controlador da parede, no mesmo formato dele. Para isso, o
+controlador sai do cabo: o G/B e o Y/A dele são desligados. O 12 V e o GND podem continuar, e ele fica com erro de
+comunicação na tela. Cada aparelho tem a sua chave "Controle pelo ESP32":
+
+- **Desligada:** a placa só escuta.
+- **Ligada, com o controlador respondendo:** a placa espera, sem transmitir.
+- **Ligada, sem resposta do controlador por 3 consultas seguidas (2 s):** a placa assume, com o último estado que o
+  controlador pedia. Se outra resposta do `C1` aparecer no cabo, ela para de responder e volta a esperar.
+
+A chave e o termostato voltam como estavam depois de a placa reiniciar. Enquanto ela reinicia ou recebe firmware novo,
+uns 20 s, a líder fica sem resposta. Sem resposta válida por 1 a 2 minutos, a líder dá E-19 e para o aparelho, e o
+erro sai sozinho assim que a placa volta a responder. Veja o [teste sem o controlador](protocolo.md#sem-o-controlador).
+
+O termostato "Ar" liga e desliga o aparelho, escolhe frio, aquecer ou ventilar e a temperatura desejada, de 17 a
+30 °C. A placa da condensadora continua decidindo quando ligar os compressores e mantém as proteções do aparelho.
+
+A temperatura ambiente que vai para a líder vem de um ajudante do Home Assistant, do tipo "Combinar o estado de vários
+sensores": `sensor.temperatura_ambiente_evaporadora_1` e `_2`. Para trocar o sensor, ou usar a média de vários,
+edite o ajudante em **Configurações → Dispositivos e serviços → Ajudantes**, sem regravar a placa. Sem valor no
+ajudante, ou com a placa desconectada do Home Assistant, ela usa o SHT31 da placa. Sem nenhum dos dois, repete a
+última temperatura enviada.
+
+Sem o controlador, perdem-se a tela, o relógio, o temporizador e o histórico de alarmes, que ficam só nele. O código
+do erro atual continua no Home Assistant, em "Código de erro".
+
+**Para devolver o comando ao controlador:** desligue a chave "Controle pelo ESP32" primeiro e depois ligue o G/B e o
+Y/A do controlador no cabo. Na ordem contrária, os dois respondem juntos até a placa perceber.
+
+Detalhes que custaram o primeiro teste:
+
+- A líder exige bytes com 2 bits de parada (8N2). Em 8N1, ela rejeita todas as respostas e dá E-19. O pacote
+  [`packages/ecosplit.yaml`](../../packages/ecosplit.yaml) já configura `stop_bits: 2`.
+- O módulo de direção automática não devolve o que a placa transmite: enquanto ele transmite, a saída TXD fica solta, e
+  o pull-up segura o pino em 1. Não dá para conferir a resposta pelo eco.
 
 ## Solução de problemas
 
@@ -191,6 +237,9 @@ só quando muda, para não encher o histórico a cada ciclo de 656 ms.
   de 10 kΩ liga ao 3V3 o pino que não vai no ESP32 e se o módulo tem o resistor de 120 Ω entre A e B. Os códigos de
   erro do controlador, como o E-19 (conexão do controle) e o E-12 (comunicação), estão no
   [protocolo](protocolo.md#códigos-de-erro).
+- **E-19 com a placa no controle:** a líder não está aceitando as respostas. Confira se o "Estado do controle" está
+  em "Respondendo no lugar do controlador", se o UART está com `stop_bits: 2` e se o RXD do módulo chega no GPIO17 ou
+  no GPIO26. Sem resposta, a líder dá E-19 em 1 a 2 minutos.
 - **Os valores do inverter ficam parados:** foi o que aconteceu no primeiro aparelho até 14/12/2026. A placa da
   condensadora estava configurada como fixa, com a chave DIP SW5 ligada, e o controlador mostrava `F10` em vez de
   `V10`. Configurada assim, ela não comanda o inverter. Confira o tipo na 4ª linha da tela principal do controlador
@@ -233,11 +282,11 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
 
 ## Plano
 
-1. **Capturar pelo PC.** Feito. O barramento é RS-485 a 9600 baud, 8N1. Veja [captura.md](captura.md).
+1. **Capturar pelo PC.** Feito. O barramento é RS-485 a 9600 baud. O PC lê em 8N1, mas no fio os bytes têm 2 bits de
+   parada (8N2). Veja [captura.md](captura.md).
 2. **Mapear o protocolo.** Quase todo feito: modo, temperaturas, correntes, inverter e código de erro estão
    confirmados. Ainda faltam alguns bytes. Veja [protocolo.md](protocolo.md).
-3. **Ler pelo Home Assistant.** A placa `esp32-evaporadoras` já está na rede com o SHT31. Os módulos RS-485
-   chegaram, e a leitura dos dois aparelhos espera a montagem para o teste no barramento.
+3. **Ler pelo Home Assistant.** Feito em 28/12/2026. A placa `esp32-evaporadoras` lê os dois aparelhos.
 4. **Controlar.** No RS-485, só um lado pode comandar por vez. A placa da condensadora consulta um endereço `F1` que
    ninguém responde, e responder a ele no formato do controlador [não teve efeito](captura.md#resultado-do-teste).
    Pelo [manual][iom], o barramento é um "protocolo fechado", e a Carrier vende um conversor para Modbus RTU, o
@@ -245,11 +294,9 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
    - **Comprar o kit K35402026.** É o caminho oficial. O ESP32 conversaria com o kit em Modbus RTU, pelo
      `modbus_controller` do ESPHome. Com o kit instalado, dá para capturar o que ele manda como `F1` e depois fazer o
      ESP32 imitar o kit, se valer a pena.
-   - **Trocar o controlador pelo ESP32.** O ESP32 responde como `C1`, no formato já mapeado, e o controlador da parede
-     sai do cabo. Perde a tela, o relógio e o histórico de erros, e o manual diz que o ECOCKFR6A é obrigatório, então
-     a placa pode estranhar a falta dele. A [captura da energização](protocolo.md#energização-e-partida) é um bom
-     sinal: a placa não troca nenhum quadro especial com o controlador ao ligar, e liga o aparelho só pelo bit do
-     byte 5. A ligação está no [esquema para controlar](#ligação-para-controlar).
+   - **Trocar o controlador pelo ESP32.** Feito em 28/12/2026, nos dois aparelhos. O ESP32 responde como `C1`, no
+     formato já mapeado, e o controlador da parede sai do cabo. Perde a tela, o relógio e o histórico de erros. Veja o
+     [controle pelo ESP32](#controle-pelo-esp32).
    - **Testar outros formatos no `F1`.** Sem saber o formato do kit, é tentativa às cegas.
 
    Em qualquer caminho, a placa da condensadora continua decidindo quando ligar os compressores e a resistência e
@@ -273,8 +320,12 @@ automação. O [manual do controlador ECOCKFR6A][ecock] mostra o menu e as telas
   posição do sensor ou gás quente voltando pelo compressor 2, se a válvula de retenção dele não vedar. Para saber, meça
   a temperatura do tubo de descarga do compressor 2 com ele parado e o inverter funcionando
 - Procurar o preço e o manual do kit K35402026 com a Carrier ou uma revenda
-- Antes de trocar o controlador pelo ESP32, ver o que a líder faz quando o controlador para de responder, desligando
-  o cabo dele com a captura rodando: quanto tempo leva para o E-12, se o aparelho para e se ele volta sozinho
+- Acompanhar o controle pelo ESP32 por alguns dias: "Maior intervalo do loop" bem abaixo de 18 ms e nenhuma resposta
+  não enviada no log. Se aparecerem respostas puladas, mandar a resposta de uma tarefa separada, sem depender do loop
+- Decidir onde fica o SHT31, que é a reserva da temperatura ambiente. Junto da placa, longe do ambiente refrigerado,
+  ele lê mais quente que o cômodo, e o aparelho gelaria demais quando o Home Assistant cair
+- O manual diz que o controlador ECOCKFR6A é obrigatório. Ver se falta alguma função dele, como o retorno depois de
+  uma falta de energia, que a placa substitui guardando o estado
 
 [iom]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/256.01.112_IOM-Ecosplit-Inverter-40MX_STD-C-08-21-view.pdf
 [ecock]: https://carrierdobrasil.com.br/wp-content/uploads/2020/03/57bad-MI_Contr-Remoto-ECOCKFR6A-B-01-15-256.01.093-_view.pdf
