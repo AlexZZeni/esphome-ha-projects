@@ -18,6 +18,8 @@ esphome:
   devices:
     - id: ${evap}
       name: ${nome}
+      # O aparelho é um equipamento separado, que o Home Assistant acessa por esta placa.
+      relation: via
 
 uart:
   - id: ${evap}_bus

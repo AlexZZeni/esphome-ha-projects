@@ -288,7 +288,9 @@ void Ecosplit::parse_buffer_() {
       return;
     if (!checksum_ok(this->buffer_.data(), size)) {
       this->invalid_frames_++;
-      ESP_LOGV(TAG, "Quadro com verificação errada: %s", format_hex_pretty(this->buffer_.data(), size).c_str());
+      char hex[format_hex_pretty_size(MAX_BUFFER)];
+      ESP_LOGV(TAG, "Quadro com verificação errada: %s",
+               format_hex_pretty_to(hex, this->buffer_.data(), size, '.'));
       this->stray_bytes_++;
       this->buffer_.erase(this->buffer_.begin());
       continue;
@@ -306,7 +308,8 @@ void Ecosplit::handle_frame_(const uint8_t *frame, uint8_t size) {
 
   uint8_t src = frame[2];
   uint8_t dst = frame[3];
-  ESP_LOGV(TAG, "%02X -> %02X: %s", src, dst, format_hex_pretty(frame, size).c_str());
+  char hex[format_hex_pretty_size(MAX_BUFFER)];
+  ESP_LOGV(TAG, "%02X -> %02X: %s", src, dst, format_hex_pretty_to(hex, frame, size, '.'));
 
   if (src == ADDR_UNIT && this->checking_interference_) {
     // Primeiro quadro da líder depois da resposta da placa: houve bytes estranhos no meio?
@@ -502,9 +505,11 @@ void Ecosplit::shadow_reply_(const uint8_t *frame) {
   build_controller_frame(on, setpoint, room, frame[CONTROLLER_MODE_BYTE], built);
   if (memcmp(built, frame, CONTROLLER_FRAME_SIZE) != 0) {
     this->reply_mismatches_++;
+    char real_hex[format_hex_pretty_size(CONTROLLER_FRAME_SIZE)];
+    char built_hex[format_hex_pretty_size(CONTROLLER_FRAME_SIZE)];
     ESP_LOGW(TAG, "Resposta simulada diferente da real:\n  real:     %s\n  simulada: %s",
-             format_hex_pretty(frame, CONTROLLER_FRAME_SIZE).c_str(),
-             format_hex_pretty(built, CONTROLLER_FRAME_SIZE).c_str());
+             format_hex_pretty_to(real_hex, frame, CONTROLLER_FRAME_SIZE, '.'),
+             format_hex_pretty_to(built_hex, built, CONTROLLER_FRAME_SIZE, '.'));
   }
 }
 

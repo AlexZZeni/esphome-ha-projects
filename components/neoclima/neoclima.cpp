@@ -124,7 +124,8 @@ void NeoclimaClimate::transmit_state() {
   d[9] = (static_cast<uint8_t>(roundf(temperature)) - static_cast<uint8_t>(NEOCLIMA_TEMP_MIN)) | (neo_mode << 5);
   d[10] = BYTE10;
   d[11] = sum(d);
-  ESP_LOGD(TAG, "Enviando: %s", format_hex_pretty(d, FRAME_SIZE).c_str());
+  char hex[format_hex_pretty_size(FRAME_SIZE)];
+  ESP_LOGD(TAG, "Enviando: %s", format_hex_pretty_to(hex, d, FRAME_SIZE, '.'));
 
   auto transmit = this->transmitter_->transmit();
   auto *data = transmit.get_data();
@@ -162,7 +163,8 @@ bool NeoclimaClimate::on_receive(remote_base::RemoteReceiveData data) {
   }
   if (!data.expect_mark(BIT_MARK) || d[10] != BYTE10 || d[11] != sum(d))
     return false;
-  ESP_LOGD(TAG, "Recebido: %s", format_hex_pretty(d, FRAME_SIZE).c_str());
+  char hex[format_hex_pretty_size(FRAME_SIZE)];
+  ESP_LOGD(TAG, "Recebido: %s", format_hex_pretty_to(hex, d, FRAME_SIZE, '.'));
 
   climate::ClimateMode mode;
   switch (d[9] >> 5) {
