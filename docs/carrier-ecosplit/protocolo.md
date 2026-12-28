@@ -6,7 +6,13 @@ Mapa parcial, montado a partir de capturas feitas com o
 
 ![O controlador e a placa da condensadora líder conversam pelo cabo em ciclos de 656 ms, e o ESP32 só escuta](barramento.svg)
 
-RS-485 a **9600 baud, 8N1**. Os 8.690 quadros capturados seguem o formato abaixo, sem nenhum erro de verificação.
+RS-485 a **9600 baud, 8 bits, sem paridade e 2 bits de parada (8N2)**. Os 8.690 quadros capturados seguem o formato
+abaixo, sem nenhum erro de verificação.
+
+Ler em 8N1 também funciona, e foi assim que o PC e o ESP32 leram o cabo até 28/12/2026: o receptor só confere o
+primeiro bit de parada. Mas, medindo os pulsos no cabo com o ESP32, cada byte da líder ocupa 11 bits, e o bit depois
+dos dados é sempre 1. A líder exige esse formato: respostas em 8N1, com 10 bits por byte, foram todas rejeitadas e
+deram [E-19](#sem-o-controlador), mesmo com o conteúdo e o tempo iguais aos do controlador.
 
 | Byte | Conteúdo |
 |---|---|
@@ -42,6 +48,41 @@ A placa da condensadora líder é quem decide: ela aciona os compressores e o ve
 no byte 17 do quadro dela. O controlador só manda os pedidos e mostra o que recebe. A tabela de erros do manual
 confirma isso: o erro E-12 na unidade líder é a falha de comunicação "entre a unidade Líder e o Controle".
 
+### Energização e partida
+
+Capturado em 21/12/2026 no primeiro aparelho, que estava desligado no disjuntor. O segundo continuou gelando, com a
+captura rodando ao mesmo tempo, e só mostrou o ciclo normal.
+
+| Horário | O que passou no cabo |
+|---|---|
+| 07:16:21 a 07:16:34 | Bytes soltos `FF` e um `DF`: ruído dos circuitos ligando, logo depois do disjuntor. Na energização de 28/12/2026 eles não apareceram, e o cabo ficou em silêncio até o primeiro quadro |
+| 07:16:40.435 | Primeiro quadro: as leituras da líder (`01` → `FE`), já no formato normal. O dissipador (byte 12) e o barramento DC (byte 20) vêm em `00` nos primeiros 1 e 2 ciclos |
+| 07:16:40.645 | Primeira consulta ao controlador (`01` → `C1`) |
+| 07:16:40.679 | O controlador responde 34 ms depois com o quadro comum: `18 01 1C 00 00 01`, desligado, 24 °C, 28,4 °C no ambiente e modo frio |
+| 07:18:10.476 | Ligado pelo controlador: só o byte 5 do quadro dele muda, de `18` para `98` |
+| 07:18:11.541 | No ciclo seguinte, a líder liga o ventilador da evaporadora (byte 17 em `08`) e pede 90% de capacidade (byte 22 em `5A`) |
+| 07:18:31 | Ventilador externo ligado (byte 17 em `0C`), com a rotação subindo. A frequência pedida ao inverter (byte 23) ainda em `00` |
+| 07:22:55 | Os dois compressores funcionando (byte 17 em `0E`): inverter a 60 Hz e compressor 2 com 8,25 A |
+
+Na energização, não passa nenhum quadro de identificação ou de configuração: o ciclo de 4 quadros começa direto, e
+o controlador responde à primeira consulta com o mesmo quadro de sempre. Para ligar, também não há confirmação nem
+quadro extra. Os bytes 8 e 9 do controlador ficaram em `00 00` do começo ao fim.
+
+### Sem o controlador
+
+Testado em 28/12/2026 no primeiro aparelho e depois no segundo, com o controlador fora do cabo:
+
+- Sem nenhuma resposta válida ao `C1`, a líder continua consultando no mesmo ciclo e dá **E-19** ("erro de conexão
+  do controle"), não o E-12. O aparelho para: ventiladores, compressores e demanda vão a zero.
+- O E-19 aparece cerca de 2 minutos depois de a líder ligar, mesmo com o aparelho desligado. Com o controlador saindo
+  com o aparelho funcionando, ele aparece em menos de 2 minutos.
+- O E-19 sai sozinho, menos de 1 segundo depois de voltar uma resposta válida. Não precisa desligar o disjuntor.
+- Respostas em 8N1 não contam como válidas, mesmo com o conteúdo certo. Com 8N2, a líder aceitou o ESP32 como
+  controlador, partiu os dois compressores e acompanhou a mudança da temperatura desejada.
+- Não há identificação na partida nem detecção do controlador pelo 12 V: com o controlador alimentado e só o G/B e o
+  Y/A fora do cabo, o E-19 aparece do mesmo jeito.
+- A tensão entre Y/A e G/B em repouso fica entre 3,2 e 3,9 V, com e sem o controlador. Quem polariza o cabo é a líder.
+
 ### O endereço `F1`
 
 O [manual da instalação][iom] diz que o barramento é "RS-485, com protocolo fechado, para converter em protocolo
@@ -62,11 +103,14 @@ ventilador não funciona nesta versão, que tem uma velocidade só.
 
 Exemplo: `9A 56 C1 FE 0D 19 01 01 00 00 03 E4 BE`, com 25 °C desejados, 25,7 °C no ambiente e modo ventilar.
 
+O controlador responde uns 35 ms depois da consulta, contados pelo PC. O ESP32 responde 18 ms depois de terminar de
+receber a consulta, e o PC mede 33 a 35 ms, o mesmo tempo. A líder aceita a resposta nesse tempo.
+
 | Byte | Conteúdo | Situação |
 |---|---|---|
 | 5 | Bit 7 (`80`): ligado. Bits 0 a 6: temperatura desejada em °C. `19` = desligado, 25 °C. `99` = ligado, 25 °C. `94` = ligado, 20 °C. `14` = desligado, 20 °C | Confirmado com 25, 23 e 20 °C, ligado e desligado |
 | 6 e 7 | Temperatura ambiente medida no controlador, em décimos de °C, byte mais alto primeiro. `01 01` = 25,7 °C | Confirmado: `01 02` = 25,8 °C, como na tela. A tela atualiza mais devagar que o barramento |
-| 8 e 9 | `00 00`, ligado ou desligado. Talvez a ventilação | A descobrir |
+| 8 e 9 | `00 00` em todas as capturas, ligado ou desligado e também na [energização](#energização-e-partida). Talvez a ventilação. Não parecem ser as capacidades das escravas 2 e 3 do "Capa Type" (`V10+00+00`), porque o controlador recebe esses dados das condensadoras | A descobrir |
 | 10 | Modo: `01` frio, `02` aquecer, `03` ventilar. Segue a ordem do botão de modo | Confirmado |
 
 ## Quadro da condensadora líder (`01` → `FE`, 31 bytes)
@@ -137,7 +181,7 @@ Nada no quadro diferencia os dois aparelhos, então a escala é informada à mã
 
 | Onde | Primeiro (`evap-1`) | Segundo (`evap-2`) |
 |---|---|---|
-| `evaporadoras.yaml` | `dc_bus_step: 3` | `dc_bus_step: 4` |
+| `esp32-evaporadoras.yaml` | `dc_bus_step: 3` | `dc_bus_step: 4` |
 | `monitor_ecosplit.py` | `--passo-dc 3` | 4, o padrão |
 | `monitor_ecosplit_duplo.py` | `--passo-dc 3 4`, na ordem das portas | |
 
@@ -295,7 +339,7 @@ passa pelo barramento.
 | E-16 | Parada de emergência, pela entrada DI4. Ela sai de fábrica com um jumper |
 | E-17 | Temperatura alta no condensador |
 | E-18 | Falta de conexão entre o compressor inverter e a placa dele |
-| E-19 | Erro de conexão do controle |
+| E-19 | Erro de conexão do controle. Nesta instalação, é o erro de quando a líder fica sem resposta válida do controlador. Veja [sem o controlador](#sem-o-controlador) |
 | E-20 | Corrente alta no compressor fixo 1. Não volta sozinho |
 | E-21 | Corrente alta no compressor fixo 2. Não volta sozinho |
 | E-22 | Erro no sensor remoto. O controlador volta a usar o próprio sensor |

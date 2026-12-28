@@ -1,0 +1,251 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="990" viewBox="0 0 1260 990" role="img" aria-label="Esquema para receber e enviar, com os controladores da parede retirados dos cabos. O ESP32 recebe 5 V pelo USB. Dois módulos RS-485 de direção automática, um para cada evaporadora, recebem GND e 3V3 do ESP32. O TXD do primeiro módulo vai ao D4 (GPIO4) e o RXD ao TX2 (GPIO17); o TXD do segundo vai ao D25 (GPIO25) e o RXD ao D26 (GPIO26). O RXD de cada módulo continua ligado ao 3V3 por um resistor de 10 kΩ. Do lado do barramento, o D+/A, o D−/B e o GND de cada módulo vão ao Y/A, ao G/B e ao GND do cabo do controlador da sua evaporadora; o 12V dos cabos fica sem ligar. O sensor SHT31 liga o SDA ao D21, o SCL ao D22, o GND ao GND e o VIN ao 3V3.">
+<style>
+svg { color: #1b2327; background: #fbfcfc; }
+svg text { font: 12px "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: currentColor; }
+svg .mono { font: 12px ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
+svg .b { font-weight: 600; }
+svg .title { font-size: 14px; font-weight: 600; }
+svg .small { font-size: 11px; fill: #55636a; }
+svg .mid { text-anchor: middle; }
+svg .end { text-anchor: end; }
+svg .box { fill: #edf1f0; stroke: #b8c4c6; stroke-width: 1.5; }
+svg .solid { fill: currentColor; }
+svg .w { fill: none; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+svg .w5v { stroke: #cf2f2f; } svg .t5v { fill: #cf2f2f; }
+svg .w33 { stroke: #c26a00; } svg .t33 { fill: #c26a00; }
+svg .wgnd { stroke: #20282c; } svg .tgnd { fill: #20282c; }
+svg .wsda { stroke: #1769c2; } svg .tsda { fill: #1769c2; }
+svg .wscl { stroke: #11825a; } svg .tscl { fill: #11825a; }
+svg .wsig { stroke: #7b3fc4; } svg .tsig { fill: #7b3fc4; }
+svg .wtx { stroke: #7b3fc4; stroke-dasharray: 8 5; stroke-linecap: butt; }
+svg .wa { stroke: #b5367a; } svg .ta { fill: #b5367a; }
+svg .wb { stroke: #2a8fa3; } svg .tb { fill: #2a8fa3; }
+svg .wt { font-weight: 600; }
+svg .off { fill: #8a979c; }
+svg .res { fill: #fbfcfc; stroke: #c26a00; stroke-width: 2; }
+svg .pcb { fill: #123f3a; }
+svg .chip { fill: #24302f; stroke: #9dbdb4; }
+svg .usb { fill: #9dbdb4; stroke: #123f3a; }
+svg .on-pcb { fill: #e9f4f0; }
+svg .pin { font: 12px ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; fill: #9dbdb4; }
+svg .pin.on { fill: #e9f4f0; font-weight: 600; }
+svg .pad { fill: #e5bf58; stroke: #123f3a; stroke-width: 1; }
+svg .hole { fill: #123f3a; stroke: #9dbdb4; stroke-width: 1; }
+svg .pad-part { fill: #e5bf58; stroke: #1b2327; stroke-width: 1; }
+svg .hole-part { fill: #fbfcfc; stroke: #55636a; stroke-width: 1; }
+</style>
+<rect width="1260" height="990" fill="#fbfcfc"/>
+
+<!-- Legenda -->
+<text x="30" y="48" class="title">Como ler</text>
+<path class="w w5v" d="M30 72H70"></path><text x="82" y="76">5 V (USB)</text>
+<path class="w w33" d="M30 97H70"></path><text x="82" y="101">3V3</text>
+<path class="w wgnd" d="M30 122H70"></path><text x="82" y="126">GND</text>
+<path class="w wsda" d="M30 147H70"></path><text x="82" y="151">SDA do sensor</text>
+<path class="w wscl" d="M30 172H70"></path><text x="82" y="176">SCL do sensor</text>
+<path class="w wsig" d="M30 197H70"></path><text x="82" y="201">Dados recebidos (TXD → GPIO)</text>
+<path class="w wtx" d="M30 222H70"></path><text x="82" y="226">Dados enviados (GPIO → RXD)</text>
+<path class="w wa" d="M30 247H70"></path><text x="82" y="251">Linha A do barramento</text>
+<path class="w wb" d="M30 272H70"></path><text x="82" y="276">Linha B do barramento</text>
+<path class="w w33" d="M30 297H70"></path><rect x="38" y="291" width="24" height="12" rx="2" class="res"></rect><text x="82" y="301">Resistor de 10 kΩ</text>
+<path class="w wgnd" d="M30 322H70"></path><circle cx="50" cy="322" r="5" class="solid"></circle><text x="82" y="326">Ponto: fios ligados</text>
+<path class="w wgnd" d="M30 347H42a8 8 0 0 1 16 0H70"></path><path class="w wgnd" d="M50 335V359" opacity=".55"></path><text x="82" y="351">Arco: cruzam sem encostar</text>
+
+<!-- Observações -->
+<text x="30" y="820" class="b">A placa recebe e envia nos barramentos</text>
+<text x="30" y="840" class="small">• o TXD de cada módulo vai num GPIO de RX (GPIO4 e GPIO25)</text>
+<text x="30" y="858" class="small">• o RXD vai num GPIO de TX (GPIO17 e GPIO26)</text>
+<text x="30" y="876" class="small">• o resistor fica: segura o RXD em 3V3 enquanto o ESP32 reinicia</text>
+<text x="30" y="894" class="small">• os controladores da parede saem dos cabos</text>
+<text x="30" y="912" class="small">• confira a terminação de 120 Ω (veja o guia)</text>
+
+<!-- Placa (mesmo desenho do esquema do ar-condicionado por IR, deslocado 60 px) -->
+<g transform="translate(60 0)">
+<rect x="400" y="30" width="220" height="540" rx="8" class="pcb"></rect>
+<rect x="480" y="562" width="60" height="30" rx="3" class="usb"></rect>
+<text x="510" y="582" class="mid mono b" style="fill:#123f3a">USB</text>
+<rect x="465" y="50" width="90" height="100" rx="3" class="chip"></rect>
+<text x="510" y="96" class="mid on-pcb b">ESP32</text>
+<text x="510" y="113" class="mid on-pcb">WROOM-32</text>
+<text x="510" y="296" class="mid on-pcb b">DOIT DevKit</text>
+<text x="510" y="313" class="mid on-pcb">30 pinos</text>
+
+<text x="412" y="94" class="pin">EN</text>
+<text x="412" y="124" class="pin">VP</text>
+<text x="412" y="154" class="pin">VN</text>
+<text x="412" y="184" class="pin">D34</text>
+<text x="412" y="214" class="pin">D35</text>
+<text x="412" y="244" class="pin">D32</text>
+<text x="412" y="274" class="pin">D33</text>
+<text x="412" y="304" class="pin on">D25</text>
+<text x="412" y="334" class="pin on">D26</text>
+<text x="412" y="364" class="pin">D27</text>
+<text x="412" y="394" class="pin">D14</text>
+<text x="412" y="424" class="pin">D12</text>
+<text x="412" y="454" class="pin">D13</text>
+<text x="412" y="484" class="pin">GND</text>
+<text x="412" y="514" class="pin">VIN</text>
+
+<text x="608" y="94" class="pin end">D23</text>
+<text x="608" y="124" class="pin on end">D22</text>
+<text x="608" y="154" class="pin end">TX0</text>
+<text x="608" y="184" class="pin end">RX0</text>
+<text x="608" y="214" class="pin on end">D21</text>
+<text x="608" y="244" class="pin end">D19</text>
+<text x="608" y="274" class="pin end">D18</text>
+<text x="608" y="304" class="pin end">D5</text>
+<text x="608" y="334" class="pin on end">TX2</text>
+<text x="608" y="364" class="pin end">RX2</text>
+<text x="608" y="394" class="pin on end">D4</text>
+<text x="608" y="424" class="pin end">D2</text>
+<text x="608" y="454" class="pin end">D15</text>
+<text x="608" y="484" class="pin on end">GND</text>
+<text x="608" y="514" class="pin on end">3V3</text>
+
+<circle cx="400" cy="90" r="3.5" class="hole"></circle><circle cx="400" cy="120" r="3.5" class="hole"></circle><circle cx="400" cy="150" r="3.5" class="hole"></circle><circle cx="400" cy="180" r="3.5" class="hole"></circle><circle cx="400" cy="210" r="3.5" class="hole"></circle><circle cx="400" cy="240" r="3.5" class="hole"></circle><circle cx="400" cy="270" r="3.5" class="hole"></circle><circle cx="400" cy="360" r="3.5" class="hole"></circle><circle cx="400" cy="390" r="3.5" class="hole"></circle><circle cx="400" cy="420" r="3.5" class="hole"></circle><circle cx="400" cy="450" r="3.5" class="hole"></circle><circle cx="400" cy="480" r="3.5" class="hole"></circle><circle cx="400" cy="510" r="3.5" class="hole"></circle>
+<circle cx="620" cy="90" r="3.5" class="hole"></circle><circle cx="620" cy="150" r="3.5" class="hole"></circle><circle cx="620" cy="180" r="3.5" class="hole"></circle><circle cx="620" cy="240" r="3.5" class="hole"></circle><circle cx="620" cy="270" r="3.5" class="hole"></circle><circle cx="620" cy="300" r="3.5" class="hole"></circle><circle cx="620" cy="360" r="3.5" class="hole"></circle><circle cx="620" cy="420" r="3.5" class="hole"></circle><circle cx="620" cy="450" r="3.5" class="hole"></circle>
+<circle cx="400" cy="300" r="5" class="pad"></circle><circle cx="400" cy="330" r="5" class="pad"></circle><circle cx="620" cy="330" r="5" class="pad"></circle>
+<circle cx="620" cy="120" r="5" class="pad"></circle><circle cx="620" cy="210" r="5" class="pad"></circle><circle cx="620" cy="390" r="5" class="pad"></circle><circle cx="620" cy="480" r="5" class="pad"></circle><circle cx="620" cy="510" r="5" class="pad"></circle>
+</g>
+
+<!-- Fonte pelo USB -->
+<path class="w w5v" d="M570 592V630"></path>
+<rect x="495" y="630" width="150" height="62" rx="4" class="box"></rect>
+<text x="570" y="656" class="mid title">Fonte de 5 V</text>
+<text x="570" y="674" class="mid small">cabo USB na placa</text>
+
+<!-- Sensor -->
+<rect x="760" y="240" width="230" height="62" rx="4" class="box"></rect>
+<text x="785" y="260" class="mono mid" style="fill:#55636a">ALT</text>
+<text x="820" y="260" class="mono mid" style="fill:#55636a">ADR</text>
+<text x="855" y="260" class="mono b mid">SDA</text>
+<text x="890" y="260" class="mono b mid">SCL</text>
+<text x="925" y="260" class="mono b mid">GND</text>
+<text x="960" y="260" class="mono b mid">VIN</text>
+<text x="772" y="280" class="title">Sensor SHT31</text>
+<text x="772" y="295" class="small">GY-SHT31-D: ALT e ADR ficam sem ligar</text>
+
+<!-- Fios I2C -->
+<path class="w wscl" d="M680 120H890V240"></path>
+<path class="w wsda" d="M680 210H855V240"></path>
+<text x="770" y="112" class="mid wt tscl">SCL</text>
+<text x="770" y="202" class="mid wt tsda">SDA</text>
+
+<!-- GND: placa, módulos e sensor -->
+<path class="w wgnd" d="M850 330H740V945H1230V218H925V240"></path>
+<path class="w wgnd" d="M680 480H740"></path>
+<path class="w wgnd" d="M740 700H757a8 8 0 0 1 16 0H850"></path>
+<circle cx="740" cy="480" r="5" class="tgnd"></circle>
+<circle cx="740" cy="700" r="5" class="tgnd"></circle>
+<text x="708" y="473" class="mid wt tgnd">GND</text>
+<text x="1100" y="963" class="mid wt tgnd">GND</text>
+<text x="1100" y="212" class="mid wt tgnd">GND</text>
+
+<!-- 3V3: placa, módulos, resistores e sensor -->
+<path class="w w33" d="M850 360H765V925H1210V228H960V240"></path>
+<path class="w w33" d="M680 510H732a8 8 0 0 1 16 0H765"></path>
+<path class="w w33" d="M810 420V430M810 456V465H765"></path>
+<path class="w w33" d="M765 730H850"></path>
+<path class="w w33" d="M765 790H792M828 790H850"></path>
+<rect x="804" y="430" width="12" height="26" rx="2" class="res"></rect>
+<rect x="792" y="784" width="36" height="12" rx="2" class="res"></rect>
+<text x="810" y="483" class="mid small">10 kΩ</text>
+<text x="810" y="779" class="mid small">10 kΩ</text>
+<circle cx="765" cy="510" r="5" class="t33"></circle>
+<circle cx="765" cy="465" r="5" class="t33"></circle>
+<circle cx="765" cy="730" r="5" class="t33"></circle>
+<circle cx="765" cy="790" r="5" class="t33"></circle>
+<text x="708" y="503" class="mid wt t33">3V3</text>
+<text x="1100" y="919" class="mid wt t33">3V3</text>
+<text x="1100" y="244" class="mid wt t33">3V3</text>
+
+<!-- Dados recebidos -->
+<path class="w wsig" d="M680 390H692a8 8 0 0 1 16 0H732a8 8 0 0 1 16 0H757a8 8 0 0 1 16 0H850"></path>
+<path class="w wsig" d="M460 300H425V760H437a8 8 0 0 1 16 0H732a8 8 0 0 1 16 0H757a8 8 0 0 1 16 0H850"></path>
+<text x="600" y="752" class="mid wt tsig">RX · GPIO25</text>
+<text x="811" y="382" class="mid wt tsig">RX · GPIO4</text>
+
+<!-- Dados enviados -->
+<path class="w wtx" d="M680 330H700V420H732a8 8 0 0 1 16 0H757a8 8 0 0 1 16 0H850"></path>
+<path class="w wtx" d="M460 330H445V820H732a8 8 0 0 1 16 0H757a8 8 0 0 1 16 0H840V790"></path>
+<circle cx="810" cy="420" r="5" class="tsig"></circle>
+<circle cx="840" cy="790" r="5" class="tsig"></circle>
+<text x="722" y="440" class="mid wt tsig">TX</text>
+<text x="600" y="812" class="mid wt tsig">TX · GPIO26</text>
+
+<!-- Módulo RS-485 1 -->
+<rect x="850" y="312" width="140" height="240" rx="4" class="box"></rect>
+<text x="862" y="334" class="mono b">GND</text>
+<text x="862" y="364" class="mono b">VCC</text>
+<text x="862" y="394" class="mono b">TXD</text>
+<text x="862" y="424" class="mono b">RXD</text>
+<text x="978" y="364" class="mono b end">GND</text>
+<text x="978" y="394" class="mono b end">D−/B</text>
+<text x="978" y="424" class="mono b end">D+/A</text>
+<text x="920" y="478" class="mid title">Módulo RS-485 1</text>
+<text x="920" y="496" class="mid small">evaporadora 1</text>
+<text x="920" y="512" class="mid small">direção automática</text>
+<text x="920" y="528" class="mid small">alimentado em 3,3 V</text>
+
+<!-- Módulo RS-485 2 -->
+<rect x="850" y="682" width="140" height="225" rx="4" class="box"></rect>
+<text x="862" y="704" class="mono b">GND</text>
+<text x="862" y="734" class="mono b">VCC</text>
+<text x="862" y="764" class="mono b">TXD</text>
+<text x="862" y="794" class="mono b">RXD</text>
+<text x="978" y="734" class="mono b end">GND</text>
+<text x="978" y="764" class="mono b end">D−/B</text>
+<text x="978" y="794" class="mono b end">D+/A</text>
+<text x="920" y="840" class="mid title">Módulo RS-485 2</text>
+<text x="920" y="858" class="mid small">evaporadora 2</text>
+<text x="920" y="874" class="mid small">direção automática</text>
+<text x="920" y="890" class="mid small">alimentado em 3,3 V</text>
+
+<!-- Barramento 1 -->
+<path class="w wgnd" d="M990 360H1060"></path>
+<path class="w wb" d="M990 390H1060"></path>
+<path class="w wa" d="M990 420H1060"></path>
+<text x="1025" y="353" class="mid wt tgnd">GND</text>
+<text x="1025" y="383" class="mid wt tb">B</text>
+<text x="1025" y="413" class="mid wt ta">A</text>
+
+<!-- Barramento 2 -->
+<path class="w wgnd" d="M990 730H1060"></path>
+<path class="w wb" d="M990 760H1060"></path>
+<path class="w wa" d="M990 790H1060"></path>
+<text x="1025" y="723" class="mid wt tgnd">GND</text>
+<text x="1025" y="753" class="mid wt tb">B</text>
+<text x="1025" y="783" class="mid wt ta">A</text>
+
+<!-- Cabo do controlador 1 -->
+<rect x="1060" y="336" width="130" height="190" rx="4" class="box"></rect>
+<text x="1072" y="364" class="mono b">GND</text>
+<text x="1072" y="394" class="mono b">G/B</text>
+<text x="1072" y="424" class="mono b">Y/A</text>
+<text x="1072" y="454" class="mono off">12V</text>
+<text x="1072" y="476" class="title">Cabo do</text>
+<text x="1072" y="493" class="title">controlador 1</text>
+<text x="1072" y="510" class="small">sem o controlador</text>
+<text x="1178" y="454" class="small end">sem ligar</text>
+
+<!-- Cabo do controlador 2 -->
+<rect x="1060" y="706" width="130" height="190" rx="4" class="box"></rect>
+<text x="1072" y="734" class="mono b">GND</text>
+<text x="1072" y="764" class="mono b">G/B</text>
+<text x="1072" y="794" class="mono b">Y/A</text>
+<text x="1072" y="824" class="mono off">12V</text>
+<text x="1072" y="846" class="title">Cabo do</text>
+<text x="1072" y="863" class="title">controlador 2</text>
+<text x="1072" y="880" class="small">sem o controlador</text>
+<text x="1178" y="824" class="small end">sem ligar</text>
+
+<!-- Pinos dos componentes -->
+<circle cx="785" cy="240" r="3.5" class="hole-part"></circle><circle cx="820" cy="240" r="3.5" class="hole-part"></circle>
+<circle cx="855" cy="240" r="5" class="pad-part"></circle><circle cx="890" cy="240" r="5" class="pad-part"></circle><circle cx="925" cy="240" r="5" class="pad-part"></circle><circle cx="960" cy="240" r="5" class="pad-part"></circle>
+<circle cx="850" cy="330" r="5" class="pad-part"></circle><circle cx="850" cy="360" r="5" class="pad-part"></circle><circle cx="850" cy="390" r="5" class="pad-part"></circle><circle cx="850" cy="420" r="5" class="pad-part"></circle>
+<circle cx="990" cy="360" r="5" class="pad-part"></circle><circle cx="990" cy="390" r="5" class="pad-part"></circle><circle cx="990" cy="420" r="5" class="pad-part"></circle>
+<circle cx="850" cy="700" r="5" class="pad-part"></circle><circle cx="850" cy="730" r="5" class="pad-part"></circle><circle cx="850" cy="760" r="5" class="pad-part"></circle><circle cx="850" cy="790" r="5" class="pad-part"></circle>
+<circle cx="990" cy="730" r="5" class="pad-part"></circle><circle cx="990" cy="760" r="5" class="pad-part"></circle><circle cx="990" cy="790" r="5" class="pad-part"></circle>
+<circle cx="1060" cy="360" r="5" class="pad-part"></circle><circle cx="1060" cy="390" r="5" class="pad-part"></circle><circle cx="1060" cy="420" r="5" class="pad-part"></circle><circle cx="1060" cy="450" r="3.5" class="hole-part"></circle>
+<circle cx="1060" cy="730" r="5" class="pad-part"></circle><circle cx="1060" cy="760" r="5" class="pad-part"></circle><circle cx="1060" cy="790" r="5" class="pad-part"></circle><circle cx="1060" cy="820" r="3.5" class="hole-part"></circle>
+</svg>

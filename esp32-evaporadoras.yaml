@@ -15,19 +15,27 @@ external_components:
 packages:
   base: !include packages/base.yaml
   sht31: !include packages/sht31.yaml
-  # Tire os comentários quando os módulos RS-485 estiverem ligados.
-  # evap_1: !include
-  #   file: packages/ecosplit.yaml
-  #   vars:
-  #     evap: evap_1
-  #     nome: Evaporadora 1
-  #     rx_pin: GPIO16
-  #     # Com 4 V, este aparelho mostraria cerca de 760 V, e o multímetro mede cerca de 560 V.
-  #     dc_bus_step: 3
-  # evap_2: !include
-  #   file: packages/ecosplit.yaml
-  #   vars:
-  #     evap: evap_2
-  #     nome: Evaporadora 2
-  #     rx_pin: GPIO25
-  #     dc_bus_step: 4
+  # Um módulo RS-485 para cada aparelho. Ligações em docs/carrier-ecosplit/README.md.
+  evap_1: !include
+    file: packages/ecosplit.yaml
+    vars:
+      evap: evap_1
+      nome: Evaporadora 1
+      rx_pin: GPIO4
+      tx_pin: GPIO17
+      # Com 4 V, este aparelho mostraria cerca de 760 V, e o multímetro mede cerca de 560 V.
+      dc_bus_step: 3
+      # Ajudante "Combinar o estado de vários sensores" no Home Assistant. Troque os sensores dele por lá.
+      temperatura_ha: sensor.temperatura_ambiente_evaporadora_1
+      temperatura_reserva: temperatura_ambiente
+  evap_2: !include
+    file: packages/ecosplit.yaml
+    vars:
+      evap: evap_2
+      nome: Evaporadora 2
+      rx_pin: GPIO25
+      tx_pin: GPIO26
+      dc_bus_step: 4
+      temperatura_ha: sensor.temperatura_ambiente_evaporadora_2
+      temperatura_reserva: temperatura_ambiente
+
