@@ -24,8 +24,19 @@ import os
 import sys
 import time
 
-from monitor_ecosplit import (DC_BUS_STEP, FIELDS, FrameParser, csv_row, decode, find_ch340, format_value, highlight,
-                              open_csv, open_or_exit, status_text)
+from monitor_ecosplit import (
+    DC_BUS_STEP,
+    FIELDS,
+    FrameParser,
+    csv_row,
+    decode,
+    find_ch340,
+    format_value,
+    highlight,
+    open_csv,
+    open_or_exit,
+    status_text,
+)
 
 COLUMN = 14
 
@@ -127,12 +138,13 @@ def main(argv=None):
         parser_args.error("as duas portas são a mesma")
 
     if os.name == "nt":
-        os.system("")  # turns on ANSI escape codes in the Windows console
+        # Turns on ANSI escape codes in the Windows console. The command is fixed and empty.
+        os.system("")  # noqa: S605, S607
 
     units = []
     csv_file = writer = None
     try:
-        for name, port, dc_step in zip(args.nomes, ports, args.passo_dc):
+        for name, port, dc_step in zip(args.nomes, ports, args.passo_dc, strict=True):
             units.append(Unit(name, port, dc_step))
 
         if args.csv:

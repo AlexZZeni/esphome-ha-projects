@@ -12,12 +12,12 @@ Durante a captura, digite uma anotação e aperte Enter para marcá-la no log
 """
 
 import argparse
+from collections import Counter
 import datetime
 import os
 import sys
 import threading
 import time
-from collections import Counter
 
 import serial
 
@@ -93,7 +93,7 @@ def to_hex(data):
 def bit_transitions(byte):
     # Start bit, 8 data bits LSB first, stop bit, as they travel on the wire.
     bits = [0] + [(byte >> i) & 1 for i in range(8)] + [1]
-    return sum(a != b for a, b in zip(bits, bits[1:]))
+    return sum(a != b for a, b in zip(bits, bits[1:], strict=False))
 
 
 def frame_stats(frames):

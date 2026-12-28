@@ -1,5 +1,8 @@
 secrets.yaml
 .venv/
+venv/
+.venv-lint/
+.ruff_cache/
 .esphome/
 __pycache__/
 

@@ -312,7 +312,8 @@ def main(argv=None):
     args = parser_args.parse_args(argv)
 
     if os.name == "nt":
-        os.system("")  # turns on ANSI escape codes in the Windows console
+        # Turns on ANSI escape codes in the Windows console. The command is fixed and empty.
+        os.system("")  # noqa: S605, S607
 
     args.porta = args.porta or find_ch340(1)[0]
     ser = open_or_exit(args.porta)

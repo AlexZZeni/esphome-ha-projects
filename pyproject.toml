@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 120
+# Os scripts de tools/ usam tomllib, que existe a partir do Python 3.11.
+target-version = "py311"
+src = ["tools"]
+
+[tool.ruff.lint]
+# S = regras de segurança do Bandit.
+select = ["E", "F", "W", "I", "B", "UP", "BLE", "S"]
+
+[tool.ruff.lint.isort]
+# Mesma ordem de imports do código do ESPHome.
+force-sort-within-sections = true

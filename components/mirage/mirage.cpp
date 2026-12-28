@@ -1,6 +1,7 @@
 #include "mirage.h"
 
 #include <cmath>
+#include <vector>
 
 #include "esphome/components/remote_base/mirage_protocol.h"
 #include "esphome/core/helpers.h"
@@ -51,7 +52,7 @@ void MirageClimate::toggle_display() {
 
 void MirageClimate::transmit_state() {
   remote_base::MirageData frame;
-  frame.data.assign(FRAME_SIZE, 0);
+  frame.data = std::vector<uint8_t>(FRAME_SIZE, 0);
   auto &d = frame.data;
   d[0] = HEADER;
   d[8] = BYTE8;
