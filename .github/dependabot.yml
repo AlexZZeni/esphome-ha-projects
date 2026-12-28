@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # Espera alguns dias antes de propor uma versão nova, para dar tempo de um pacote malicioso ser descoberto.
+    # Não atrasa as correções de segurança.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      lint:
+        patterns: ["ruff", "zizmor"]
